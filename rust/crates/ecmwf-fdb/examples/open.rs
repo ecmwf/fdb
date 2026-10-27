@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use fdb::{Fdb, UserConfig};
+use fdb::{AppConfig, Fdb};
 
 // [open]
 fn open_from_environment() -> fdb::Result<Fdb> {
@@ -14,11 +14,11 @@ fn open_from_file(path: &Path) -> fdb::Result<Fdb> {
 
 fn open_with_overrides(yaml: &str) -> fdb::Result<Fdb> {
     let config: eckit::Config = yaml.parse()?;
-    let user = UserConfig {
+    let app = AppConfig {
         use_sub_toc: true,
-        ..UserConfig::default()
+        ..AppConfig::default()
     };
-    Fdb::open(Some(&config), Some(user))
+    Fdb::open(Some(&config), Some(app))
 }
 // [end open]
 
