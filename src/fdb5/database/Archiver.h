@@ -38,6 +38,9 @@ struct Database {
     time_t time_;
     std::shared_ptr<CatalogueWriter> catalogue_;
     std::unique_ptr<Store> store_;
+
+    /// True if the catalogue or the store lost its connection to a server
+    bool connectionLost() const;
 };
 class Archiver {
 
@@ -73,6 +76,10 @@ private:  // methods
     void print(std::ostream& out) const;
 
     void selectDatabase(const Key& key);
+
+    /// Removes a database whose connection was lost, then flushes it
+    /// @throws if fields archived since the last flush were not stored
+    void dropLostDatabase(std::map<Key, Database>::iterator i);
 
 protected:  // members
 
