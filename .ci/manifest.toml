@@ -242,5 +242,9 @@ repo = "ecmwf/gribjump"
 ref = "develop"
 
 [[trigger-downstream]]
-repo = "ecmwf/multio pgen"
+repo = "ecmwf/multio"
+ref = "develop"
+
+[[trigger-downstream]]
+repo = "ecmwf/pgen"
 ref = "develop"
