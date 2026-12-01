@@ -28,7 +28,7 @@ concurrency:
 jobs:
   rados:
     name: Test Ceph/RADOS Backend
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
 
     env:
       CEPH_ETC: /etc/ceph
@@ -79,7 +79,7 @@ jobs:
         with:
           path: ${{ github.workspace }}/.apt-cache
           # Bump the suffix to invalidate when the package list changes.
-          key: apt-rados-${{ runner.os }}-v2
+          key: apt-rados-${{ runner.os }}-ubuntu-26.04-v2
 
       - name: Install build dependencies
         run: |
