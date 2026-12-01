@@ -240,3 +240,11 @@ platform = "ubuntu-24.04"
 [[trigger-downstream]]
 repo = "ecmwf/gribjump"
 ref = "develop"
+
+[[trigger-downstream]]
+repo = "ecmwf/multio"
+ref = "develop"
+
+[[trigger-downstream]]
+repo = "ecmwf/pgen"
+ref = "develop"
