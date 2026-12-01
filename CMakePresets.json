@@ -16,16 +16,9 @@
     },
     {
       "cacheVariables": {
-        "ENABLE_GRIB": "ON",
-        "ENABLE_TESTS": "ON",
-        "ENABLE_LUSTRE": "OFF",
-        "ENABLE_DUMMY_DAOS": "ON",
-        "ENABLE_FAMFDB": "ON"
+        "ENABLE_LUSTRE": "OFF"
       },
-      "environment": {
-        "ECCODES_SAMPLES_PATH": "$ECCODES_DIR/share/eccodes/samples",
-        "ECCODES_DEFINITION_PATH": "$ECCODES_DIR/share/eccodes/definitions"
-      },
+      "inherits": "ci",
       "name": "hpc-ci"
     }
   ],
