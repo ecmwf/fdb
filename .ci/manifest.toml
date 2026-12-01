@@ -14,6 +14,7 @@ name = "fdb"
 repo = "ecmwf/fdb"
 visibility = "public"
 compiler-inputs = ["cxx-compiler"]
+add-to-path = ["bin"]
 allow-stale-deps = true
 
 [[deps]]
@@ -33,6 +34,13 @@ package = "fdb"
 repo = "ecmwf/stack-dependencies"
 package = "pybind11"
 ref = "master"
+
+[[packages.pyfdb.deps]]
+repo = "ecmwf/eccodes-python"
+package = "eccodes-python"
+ref = "develop"
+compiler-inputs = []
+python-version-input = "python-version"
 
 [matrix.build]
 packages = ["fdb"]
