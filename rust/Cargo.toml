@@ -36,3 +36,9 @@ cxx-build = "1.0"
 parking_lot = "0.12"
 tempfile = "3"
 indexmap = "2"
+
+# fdb5 on this branch expands alternative paramids (MarsRequest::expandAlternatives), which is not yet part of a
+# released metkit: build against the matching metkit sync branch until it is released. Remove with the next metkit release.
+[patch.crates-io]
+metkit-sys = { git = "https://github.com/ecmwf/metkit", branch = "sync/alternative-paramids" }
+metkit = { git = "https://github.com/ecmwf/metkit", branch = "sync/alternative-paramids" }
