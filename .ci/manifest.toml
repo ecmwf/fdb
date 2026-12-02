@@ -112,7 +112,7 @@ runs-on = "ubuntu-latest"
 cxx-compiler = "g++-13"
 c-compiler = "gcc-13"
 container = "eccr.ecmwf.int/public-ci-images/ubuntu24.04-gcc13-gfortran13"
-platform = "ubuntu-24.04"
+platform = "ubuntu-26.04"
 
 [[matrix.python.include]]
 python-version = "3.11"
@@ -125,6 +125,9 @@ python-version = "3.13"
 
 [[matrix.python.include]]
 python-version = "3.14"
+
+[[matrix.python.include]]
+python-version = "3.15"
 
 # HPC off along with the ARC runners (hpc-submit): lanes disabled until they are back.
 # [matrix.build-hpc]
