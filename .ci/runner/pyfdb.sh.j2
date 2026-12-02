@@ -13,6 +13,8 @@ CI_SOURCE_DIR="$repo/.ci/packages/pyfdb"
 # eccodes-python finds eccodes on LD_LIBRARY_PATH, not in a PyPI eccodeslib.
 export FINDLIBS_DISABLE_PACKAGE=yes
 export ECCODES_PYTHON_USE_FINDLIBS=1
+# For sdist builds of deps without a wheel for this Python (numcodecs on 3.15).
+export CC="$(command -v {{ c_compiler_binary | sh }})" CXX="$(command -v {{ cxx_compiler_binary | sh }})"
 uv pip install -r "$repo/python/requirements-build.txt"
 {% endblock %}
 
