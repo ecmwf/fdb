@@ -151,7 +151,7 @@ c-compiler-binary = "gcc"
 cxx-compiler-binary = "g++"
 time = "00:40:00"
 
-# [[matrix.build-hpc.include]]
+[[matrix.build-hpc.include]]
 
 # [[matrix.build-hpc.include]]
 # cxx-compiler = "g++-15"
