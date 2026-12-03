@@ -131,6 +131,12 @@ python-version = "3.12"
 [[matrix.python.include]]
 python-version = "3.13"
 
+[[matrix.python.include]]
+python-version = "3.14"
+
+[[matrix.python.include]]
+python-version = "3.15"
+
 [matrix.build-hpc]
 execution = "hpc-atos"
 container-credentials = "ECCR_PULL_ATOS_CITESTER"
