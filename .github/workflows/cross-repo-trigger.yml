@@ -118,7 +118,7 @@ env:
 
 jobs:
   resolve:
-    if: (contains(fromJSON(inputs.from-jobs), 'metkit/build') || contains(fromJSON(inputs.from-jobs), 'eccodes/build') || contains(fromJSON(inputs.from-jobs), 'ecbuild/build') || contains(fromJSON(inputs.from-jobs), 'stack-deps/build') || contains(fromJSON(inputs.from-jobs), 'eckit/build') || inputs.rebuild-request) && !inputs.resolved
+    if: (contains(fromJSON(inputs.from-jobs), 'metkit/build') || contains(fromJSON(inputs.from-jobs), 'eccodes/build') || contains(fromJSON(inputs.from-jobs), 'ecbuild/build') || contains(fromJSON(inputs.from-jobs), 'stack-deps/build') || contains(fromJSON(inputs.from-jobs), 'eckit/build') || contains(fromJSON(inputs.from-jobs), 'odc/build') || inputs.rebuild-request) && !inputs.resolved
     runs-on: ubuntu-latest
     outputs:
       ref: ${{ steps.r.outputs.own-sha }}
@@ -168,7 +168,7 @@ jobs:
 
   fdb__build:
     needs: [resolve, rebuild-producers]
-    if: ${{ !failure() && !cancelled() && (contains(fromJSON(inputs.from-jobs), 'metkit/build') || contains(fromJSON(inputs.from-jobs), 'eccodes/build') || contains(fromJSON(inputs.from-jobs), 'ecbuild/build') || contains(fromJSON(inputs.from-jobs), 'stack-deps/build') || contains(fromJSON(inputs.from-jobs), 'eckit/build') || inputs.rebuild-request) }}
+    if: ${{ !failure() && !cancelled() && (contains(fromJSON(inputs.from-jobs), 'metkit/build') || contains(fromJSON(inputs.from-jobs), 'eccodes/build') || contains(fromJSON(inputs.from-jobs), 'ecbuild/build') || contains(fromJSON(inputs.from-jobs), 'stack-deps/build') || contains(fromJSON(inputs.from-jobs), 'eckit/build') || contains(fromJSON(inputs.from-jobs), 'odc/build') || inputs.rebuild-request) }}
     name: fdb/build (${{ matrix._resolved['job-name'] }})
     runs-on: ${{ matrix['runs-on'] }}
     container:
@@ -214,7 +214,7 @@ jobs:
 
   check-start__fdb__build:
     needs: [resolve]
-    if: ${{ !failure() && !cancelled() && (contains(fromJSON(inputs.from-jobs), 'metkit/build') || contains(fromJSON(inputs.from-jobs), 'eccodes/build') || contains(fromJSON(inputs.from-jobs), 'ecbuild/build') || contains(fromJSON(inputs.from-jobs), 'stack-deps/build') || contains(fromJSON(inputs.from-jobs), 'eckit/build') || inputs.rebuild-request) && github.event_name == 'workflow_dispatch' && inputs.from-jobs != '[]' }}
+    if: ${{ !failure() && !cancelled() && (contains(fromJSON(inputs.from-jobs), 'metkit/build') || contains(fromJSON(inputs.from-jobs), 'eccodes/build') || contains(fromJSON(inputs.from-jobs), 'ecbuild/build') || contains(fromJSON(inputs.from-jobs), 'stack-deps/build') || contains(fromJSON(inputs.from-jobs), 'eckit/build') || contains(fromJSON(inputs.from-jobs), 'odc/build') || inputs.rebuild-request) && github.event_name == 'workflow_dispatch' && inputs.from-jobs != '[]' }}
     runs-on: ubuntu-latest
     permissions: {}
     outputs:
@@ -250,7 +250,7 @@ jobs:
 
   fdb__python:
     needs: [resolve, rebuild-producers, fdb__build]
-    if: ${{ !failure() && !cancelled() && (contains(fromJSON(inputs.from-jobs), 'metkit/build') || contains(fromJSON(inputs.from-jobs), 'eccodes/build') || contains(fromJSON(inputs.from-jobs), 'ecbuild/build') || contains(fromJSON(inputs.from-jobs), 'stack-deps/build') || contains(fromJSON(inputs.from-jobs), 'eckit/build') || inputs.rebuild-request) && needs.fdb__build.result == 'success' }}
+    if: ${{ !failure() && !cancelled() && (contains(fromJSON(inputs.from-jobs), 'metkit/build') || contains(fromJSON(inputs.from-jobs), 'eccodes/build') || contains(fromJSON(inputs.from-jobs), 'ecbuild/build') || contains(fromJSON(inputs.from-jobs), 'stack-deps/build') || contains(fromJSON(inputs.from-jobs), 'eckit/build') || contains(fromJSON(inputs.from-jobs), 'odc/build') || inputs.rebuild-request) && needs.fdb__build.result == 'success' }}
     name: fdb/python (${{ matrix._resolved['job-name'] }})
     runs-on: ${{ matrix['runs-on'] }}
     container:
@@ -296,7 +296,7 @@ jobs:
 
   check-start__fdb__python:
     needs: [resolve]
-    if: ${{ !failure() && !cancelled() && (contains(fromJSON(inputs.from-jobs), 'metkit/build') || contains(fromJSON(inputs.from-jobs), 'eccodes/build') || contains(fromJSON(inputs.from-jobs), 'ecbuild/build') || contains(fromJSON(inputs.from-jobs), 'stack-deps/build') || contains(fromJSON(inputs.from-jobs), 'eckit/build') || inputs.rebuild-request) && github.event_name == 'workflow_dispatch' && inputs.from-jobs != '[]' }}
+    if: ${{ !failure() && !cancelled() && (contains(fromJSON(inputs.from-jobs), 'metkit/build') || contains(fromJSON(inputs.from-jobs), 'eccodes/build') || contains(fromJSON(inputs.from-jobs), 'ecbuild/build') || contains(fromJSON(inputs.from-jobs), 'stack-deps/build') || contains(fromJSON(inputs.from-jobs), 'eckit/build') || contains(fromJSON(inputs.from-jobs), 'odc/build') || inputs.rebuild-request) && github.event_name == 'workflow_dispatch' && inputs.from-jobs != '[]' }}
     runs-on: ubuntu-latest
     permissions: {}
     outputs:
