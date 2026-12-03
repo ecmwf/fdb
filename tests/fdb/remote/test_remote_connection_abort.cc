@@ -882,7 +882,10 @@ CASE("tryErrorBounded does not block when the peer has stopped reading and the s
 
     const auto start = std::chrono::steady_clock::now();
     auto attempt = std::async(std::launch::async, [&] { return connection.tryErrorBounded(true, "failure", 3, 4); });
-    EXPECT(getOrDie(attempt) == false);
+    // The contract is the bound, not the outcome: whether the frame fits depends on how the kernel treats a socket
+    // that has stopped draining (e.g. window probes and queue pruning can free some room within the wait, as on
+    // el8's 4.18 kernel), so both a delivered and a dropped error are legitimate. getOrDie fails if it hangs.
+    getOrDie(attempt);
     EXPECT(std::chrono::steady_clock::now() - start < std::chrono::seconds(5));
 }
 
