@@ -131,6 +131,12 @@ python-version = "3.12"
 [[matrix.python.include]]
 python-version = "3.13"
 
+[[matrix.python.include]]
+python-version = "3.14"
+
+[[matrix.python.include]]
+python-version = "3.15"
+
 # HPC off along with the ARC runners (hpc-submit): lanes disabled until they are back.
 # [matrix.build-hpc]
 # execution = "hpc-atos"
