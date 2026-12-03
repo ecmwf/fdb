@@ -2288,8 +2288,12 @@ CASE("a writer holding the queue while the connection ends and its threads are j
     } end{ended};
 
     // the writer of the connection is started, and idle
+    // n.b. dataWrite() only queues the request: wait until the writer has sent it. Otherwise it may still be about to
+    // write when the connection ends, and fail on the closed socket: its failure, not the closed queue, would then be
+    // what the paused write gets.
     const char byte = 'x';
     client.dataWrite(remote::Message::Blob, 100, {{1, &byte}});
+    client.flushData();
 
     // A write that pauses once it holds the queue: the connection was valid
     WriteGate gate;
