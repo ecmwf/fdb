@@ -882,7 +882,10 @@ CASE("tryErrorBounded does not block when the peer has stopped reading and the s
 
     const auto start = std::chrono::steady_clock::now();
     auto attempt = std::async(std::launch::async, [&] { return connection.tryErrorBounded(true, "failure", 3, 4); });
-    EXPECT(getOrDie(attempt) == false);
+    // The contract is the bound, not the outcome: whether the frame fits depends on how the kernel treats a socket
+    // that has stopped draining (e.g. window probes and queue pruning can free some room within the wait, as on
+    // el8's 4.18 kernel), so both a delivered and a dropped error are legitimate. getOrDie fails if it hangs.
+    getOrDie(attempt);
     EXPECT(std::chrono::steady_clock::now() - start < std::chrono::seconds(5));
 }
 
@@ -2285,8 +2288,12 @@ CASE("a writer holding the queue while the connection ends and its threads are j
     } end{ended};
 
     // the writer of the connection is started, and idle
+    // n.b. dataWrite() only queues the request: wait until the writer has sent it. Otherwise it may still be about to
+    // write when the connection ends, and fail on the closed socket: its failure, not the closed queue, would then be
+    // what the paused write gets.
     const char byte = 'x';
     client.dataWrite(remote::Message::Blob, 100, {{1, &byte}});
+    client.flushData();
 
     // A write that pauses once it holds the queue: the connection was valid
     WriteGate gate;
