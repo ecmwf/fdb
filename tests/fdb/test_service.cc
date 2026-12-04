@@ -345,7 +345,7 @@ CASE("test_fdb_service") {
             r.setValue("domain", "g");
             r.setValue("levtype", "pl");
 
-            auto& lang = metkit::mars::MarsLanguage::get(r.verb());
+            const metkit::mars::MarsLanguage& lang = metkit::mars::MarsLanguage::get(r.verb());
             r.setValuesTyped(lang.type("param"), params);
             r.setValuesTyped(lang.type("step"), steps);
             r.setValuesTyped(lang.type("levelist"), levels);
@@ -522,7 +522,7 @@ CASE("test_fdb_service_subtoc") {
             r.setValue("domain", "g");
             r.setValue("levtype", "pl");
 
-            auto& lang = metkit::mars::MarsLanguage::get(r.verb());
+            const metkit::mars::MarsLanguage& lang = metkit::mars::MarsLanguage::get(r.verb());
             r.setValuesTyped(lang.type("param"), params);
             r.setValuesTyped(lang.type("step"), steps);
             r.setValuesTyped(lang.type("levelist"), levels);

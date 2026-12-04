@@ -624,8 +624,8 @@ HammerConfig HammerConfig::parse(const eckit::option::CmdArgs& args) {
         args.getInt("barrier-max-wait", 10),
     };
 
-    eckit::LocalConfiguration userConfig;
-    userConfig.set("useSubToc", !args.getBool("disable-subtocs", false));
+    eckit::LocalConfiguration appConfig;
+    appConfig.set("useSubToc", !args.getBool("disable-subtocs", false));
     config.fdbConfig = fdb5::FDBTool::config(args);
 
     // Config overrides
@@ -1495,7 +1495,7 @@ std::pair<std::unique_ptr<DataHandle>, std::deque<Key>> FDBHammer::constructRead
 
     {
         metkit::mars::MarsRequest template_request = config_.templateRequest();
-        auto& lang = metkit::mars::MarsLanguage::get(template_request.verb());
+        const metkit::mars::MarsLanguage& lang = metkit::mars::MarsLanguage::get(template_request.verb());
         template_request.setValuesTyped(lang.type("number"), to_stringvec(config_.request.ensemblelist));
 
         size_t first_level = config_.iteration.startAtChunk / nparams;
@@ -1720,8 +1720,6 @@ void FDBHammer::executeList() {
     request.values("levelist", to_stringvec(config_.request.levelist));
     request.values("param", to_stringvec(config_.request.paramlist));
     request.values("number", to_stringvec(config_.request.ensemblelist));
-
-    eckit::LocalConfiguration userConfig;
 
     // Do the actual iteration
 

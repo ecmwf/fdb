@@ -51,6 +51,7 @@
 
 #include <cctype>
 #include <cstddef>
+#include <exception>
 #include <memory>
 #include <mutex>
 #include <ostream>
@@ -70,7 +71,15 @@ FDB::FDB(const Config& config) :
 
 
 FDB::~FDB() {
-    flush();
+    try {
+        flush();
+    }
+    catch (const std::exception& e) {
+        eckit::Log::error() << "FDB flush failed during destruction: " << e.what() << std::endl;
+    }
+    catch (...) {
+        eckit::Log::error() << "FDB flush failed during destruction with an unknown exception" << std::endl;
+    }
     if (reportStats_ && internal_) {
         stats_.report(eckit::Log::info(), (internal_->name() + " ").c_str());
     }
@@ -284,6 +293,10 @@ ListIterator FDB::list(const FDBToolRequest& request, const bool deduplicate, co
 
 DumpIterator FDB::dump(const FDBToolRequest& request, bool simple) {
     return internal_->dump(request, simple);
+}
+
+StatusIterator FDB::touch(const FDBToolRequest& request, AccessIdentifiers identifiers, AccessTime when) {
+    return internal_->touch(request, identifiers, when);
 }
 
 StatusIterator FDB::status(const FDBToolRequest& request) {

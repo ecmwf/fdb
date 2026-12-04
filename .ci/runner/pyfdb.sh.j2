@@ -1,9 +1,28 @@
 {# SPDX-FileCopyrightText: 2005- European Centre for Medium-Range Weather Forecasts (ECMWF)
    SPDX-License-Identifier: Apache-2.0 #}
 {% extends "ci-infrastructure/cmake-runner.sh.j2" %}
+{% block setup %}
+{{ super() }}
+repo="$CI_SOURCE_DIR"
+CI_SOURCE_DIR="$repo/.ci/packages/pyfdb"
+{% endblock %}
+
 {% block set_environment %}
 {% import "ci-infrastructure/python.j2" as py %}
 {{ py.get_python_via_uv(python_version) }}
-uv pip install -r "python/requirements-build.txt" -r "python/requirements-test.txt"
-CI_SOURCE_DIR="$CI_SOURCE_DIR/.ci/packages/pyfdb"
+# eccodes-python finds eccodes on LD_LIBRARY_PATH, not in a PyPI eccodeslib.
+export FINDLIBS_DISABLE_PACKAGE=yes
+export ECCODES_PYTHON_USE_FINDLIBS=1
+# For sdist builds of deps without a wheel for this Python (numcodecs on 3.15).
+export CC="$(command -v {{ c_compiler_binary | sh }})" CXX="$(command -v {{ cxx_compiler_binary | sh }})"
+uv pip install -r "$repo/python/requirements-build.txt"
+{% endblock %}
+
+{% block test %}
+# The base's `test` block runs before its `install`, so the wheel comes from the build tree.
+uv pip install "$build"/pyfdb-*.whl -r "$repo/python/requirements-test.txt"
+cd "$repo/tests/pyfdb"
+python -m pytest -n auto {{ pytest_args | default("") }}
+cd "$repo/tests/fdb_e2e"
+python -m pytest -n auto {{ pytest_args | default("") }}
 {% endblock %}

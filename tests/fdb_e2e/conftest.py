@@ -28,6 +28,14 @@ def pytest_addoption(parser):
         help="Extra environment variable forwarded to shell scripts (repeatable).",
     )
 
+    # Stated to silence pytest-asyncio.
+    parser.addini(
+        "asyncio_default_fixture_loop_scope",
+        help="default scope of the asyncio event loop used to execute async fixtures",
+        type="string",
+        default="function",
+    )
+
 
 # Core data structures
 @dataclass(frozen=True)
@@ -139,9 +147,7 @@ def function_tmp(tmp_path_factory) -> Generator[pathlib.Path, None, None]:
 #
 # Each builder writes config files into function_tmp.
 # Uniform signature: (data_path, function_tmp, subtocs, expver_handler) -> None
-def simple_fdb_setup(
-    data_path, function_tmp, subtocs: bool, expver_handler: bool
-) -> None:
+def simple_fdb_setup(data_path, function_tmp, subtocs: bool, expver_handler: bool) -> None:
     """config.yaml at FDB_HOME root; caller must set FDB5_CONFIG_FILE."""
     fdb_home_dir = function_tmp
 
@@ -169,12 +175,10 @@ def simple_fdb_setup(
         ],
     }
     (fdb_home_dir / "config.yaml").write_text(yaml.dump(fdb_config))
-    (fdb_home_dir / "user_config.yaml").write_text(yaml.dump({"useSubToc": subtocs}))
+    (fdb_home_dir / "app_config.yaml").write_text(yaml.dump({"useSubToc": subtocs}))
 
 
-def files_fdb_setup(
-    data_path, function_tmp, subtocs: bool, expver_handler: bool
-) -> None:
+def files_fdb_setup(data_path, function_tmp, subtocs: bool, expver_handler: bool) -> None:
     """Old-style flat config in etc/fdb/{spaces,roots}; no YAML config."""
     fdb_home_dir = function_tmp
     fdb_config_dir = fdb_home_dir / "etc" / "fdb"
@@ -185,11 +189,7 @@ def files_fdb_setup(
     root_path = fdb_home_dir / "root"
     root_path.mkdir()
 
-    spaces_text = (
-        "rd:?.*               rd      expver"
-        if expver_handler
-        else "rd:?.*               rd      Default"
-    )
+    spaces_text = "rd:?.*               rd      expver" if expver_handler else "rd:?.*               rd      Default"
     (fdb_config_dir / "spaces").write_text(spaces_text)
 
     fdb_roots_path = fdb_config_dir / "roots"
@@ -200,9 +200,7 @@ def files_fdb_setup(
     )
 
 
-def config_yaml_fdb_setup(
-    data_path, function_tmp, subtocs: bool, expver_handler: bool
-) -> None:
+def config_yaml_fdb_setup(data_path, function_tmp, subtocs: bool, expver_handler: bool) -> None:
     """config.yaml in etc/fdb/; only FDB_HOME needed."""
     fdb_home_dir = function_tmp
     fdb_config_dir = fdb_home_dir / "etc" / "fdb"
@@ -232,9 +230,7 @@ def config_yaml_fdb_setup(
     (fdb_config_dir / "config.yaml").write_text(yaml.dump(fdb_config))
 
 
-def config_json_fdb_setup(
-    data_path, function_tmp, subtocs: bool, expver_handler: bool
-) -> None:
+def config_json_fdb_setup(data_path, function_tmp, subtocs: bool, expver_handler: bool) -> None:
     """config.json in etc/fdb/; only FDB_HOME needed."""
     fdb_home_dir = function_tmp
     fdb_config_dir = fdb_home_dir / "etc" / "fdb"
@@ -264,9 +260,7 @@ def config_json_fdb_setup(
     (fdb_config_dir / "config.json").write_text(json.dumps(fdb_config))
 
 
-def config_mars_disks_fdb_setup(
-    data_path, function_tmp, subtocs: bool, expver_handler: bool
-) -> None:
+def config_mars_disks_fdb_setup(data_path, function_tmp, subtocs: bool, expver_handler: bool) -> None:
     """WeightedRandom space backed by an etc/disks/fdb disk-list file."""
     fdb_home_dir = function_tmp
     fdb_config_dir = fdb_home_dir / "etc" / "fdb"
@@ -383,24 +377,22 @@ def _create_and_validate_fdb(spec: FdbEnvSpec, function_tmp: pathlib.Path) -> FD
             else:
                 os.environ[k] = old
 
-    config, user_config = fdb.config()
+    config, app_config = fdb.config()
 
     if spec.config_style == "simple":
         assert str(function_tmp) in config["schema"]
         all(str(function_tmp) in root["path"] for root in config["spaces"][0]["roots"])
     elif spec.config_style in ("files", "yaml_tools", "json_tools"):
         assert config == {}
-        assert user_config == {}
+        assert app_config == {}
     else:  # yaml, json, mars_disks
         assert config != {}
-        assert user_config == {}
+        assert app_config == {}
 
     return fdb
 
 
-def _build_subprocess_env(
-    spec: FdbEnvSpec, function_tmp: pathlib.Path, cli_env: dict[str, str]
-) -> dict[str, str]:
+def _build_subprocess_env(spec: FdbEnvSpec, function_tmp: pathlib.Path, cli_env: dict[str, str]) -> dict[str, str]:
     """Build the env dict forwarded to shell-script subprocesses."""
     env: dict[str, str] = {
         "PATH": os.environ["PATH"],

@@ -1,0 +1,6 @@
+# BEGIN org baseline: maintainers own .github/, .ci/ and CODEOWNERS
+/.github/ @caraghbiner @danovaro @tbkr @mcocdawc
+/.ci/ @caraghbiner @danovaro @tbkr @mcocdawc
+/CODEOWNERS @caraghbiner @danovaro @tbkr @mcocdawc
+/docs/CODEOWNERS @caraghbiner @danovaro @tbkr @mcocdawc
+# END org baseline
