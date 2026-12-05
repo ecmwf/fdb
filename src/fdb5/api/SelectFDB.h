@@ -36,7 +36,7 @@ private:  // types
 
     public:
 
-        FDBLane(const eckit::LocalConfiguration& config, const eckit::Configuration& userConfig,
+        FDBLane(const eckit::LocalConfiguration& config, const eckit::Configuration& appConfig,
                 std::shared_ptr<Callbacks> callbacks);
 
         FDBBase& get();
@@ -64,6 +64,8 @@ public:  // methods
     DumpIterator dump(const FDBToolRequest& request, bool simple) override;
 
     StatusIterator status(const FDBToolRequest& request) override;
+
+    StatusIterator touch(const FDBToolRequest& request, AccessIdentifiers identifiers, AccessTime when) override;
 
     WipeStateIterator wipe(const FDBToolRequest& request, bool doit, bool porcelain, bool unsafeWipeAll) override;
 

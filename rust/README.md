@@ -16,7 +16,7 @@ Add the safe wrapper to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-ecmwf-fdb = "5.25"
+ecmwf-fdb = "5.26"
 ```
 
 The library crate is `fdb`, so code uses `use fdb::Fdb;`.
@@ -27,7 +27,7 @@ feature:
 
 ```toml
 [dependencies]
-ecmwf-fdb = { version = "5.25", default-features = false, features = ["system"] }
+ecmwf-fdb = { version = "5.26", default-features = false, features = ["system"] }
 ```
 
 ## Crates

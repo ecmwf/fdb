@@ -39,26 +39,27 @@
 //!   masked entries hidden, matching `fdb-list`'s defaults.
 //! - `DumpOptions`: `simple = false` — verbose dump by default, matching
 //!   `fdb-dump`.
+//! - `AccessTime`: `Now` — record the current time, matching `fdb-touch`.
 
-/// Per-instance FDB user configuration.
+/// Per-instance FDB application configuration.
 ///
 /// Overlays the main FDB config with per-instance tuning parameters.
-/// Pass to [`Fdb::open`](crate::Fdb::open) as the `user_config` argument.
+/// Pass to [`Fdb::open`](crate::Fdb::open) as the `app_config` argument.
 ///
 /// # Example
 ///
 /// ```no_run
-/// use fdb::{Fdb, UserConfig};
+/// use fdb::{Fdb, AppConfig};
 ///
 /// let cfg: eckit::Config = "type: local\nspaces: []".parse()?;
 /// let fdb = Fdb::open(
 ///     Some(&cfg),
-///     Some(UserConfig { use_sub_toc: true, ..Default::default() }),
+///     Some(AppConfig { use_sub_toc: true, ..Default::default() }),
 /// )?;
 /// # Ok::<(), fdb::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy)]
-pub struct UserConfig {
+pub struct AppConfig {
     /// Enable sub-TOC files for improved write performance.
     /// Default: `false`.
     pub use_sub_toc: bool,
@@ -70,7 +71,11 @@ pub struct UserConfig {
     pub read_limit: i64,
 }
 
-impl Default for UserConfig {
+/// Deprecated alias of [`AppConfig`].
+#[deprecated(note = "use `AppConfig` instead")]
+pub type UserConfig = AppConfig;
+
+impl Default for AppConfig {
     fn default() -> Self {
         Self {
             use_sub_toc: false,
@@ -80,8 +85,8 @@ impl Default for UserConfig {
     }
 }
 
-impl From<UserConfig> for eckit::Config {
-    fn from(cfg: UserConfig) -> Self {
+impl From<AppConfig> for eckit::Config {
+    fn from(cfg: AppConfig) -> Self {
         let mut config = Self::new();
         config.set("useSubToc", cfg.use_sub_toc);
         config.set("preloadTocBTree", cfg.preload_toc_btree);
@@ -151,4 +156,29 @@ pub struct DumpOptions {
     /// `false` produces the verbose multi-line format that matches
     /// upstream `fdb-dump`.
     pub simple: bool,
+}
+
+/// The instant to be recorded by [`Fdb::touch`](crate::Fdb::touch).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum AccessTime {
+    /// The current time.
+    #[default]
+    Now,
+    /// The best approximation available from the database's catalogue, normally
+    /// the modification time of its toc.
+    Catalogue,
+    /// The given instant, in seconds since the Unix epoch.
+    At(i64),
+}
+
+impl AccessTime {
+    /// Convert to the `fdb-sys` transport type.
+    pub(crate) const fn to_sys(self) -> fdb_sys::AccessTimeData {
+        let (source, time) = match self {
+            Self::Now => (fdb_sys::AccessTimeSource::Now, 0),
+            Self::Catalogue => (fdb_sys::AccessTimeSource::Catalogue, 0),
+            Self::At(time) => (fdb_sys::AccessTimeSource::Explicit, time),
+        };
+        fdb_sys::AccessTimeData { source, time }
+    }
 }
