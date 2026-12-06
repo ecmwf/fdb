@@ -5,6 +5,8 @@
 API Reference
 =============
 
+See the :ref:`fdb-support-matrix` for operation support by FDB type.
+
 C++ API
 -------
 

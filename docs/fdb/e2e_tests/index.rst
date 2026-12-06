@@ -480,16 +480,6 @@ To add an entirely new operation (e.g. ``fdb-compare``):
 
 ----
 
-Known Expected Failures
-------------------------
-
-``overlay/wipe.sh`` is marked ``xfail`` in both the ``no_subtocs/`` and
-``subtocs/`` variants pending issue **FDB-652**. Once the issue is resolved,
-remove the ``xfail`` annotation from the overlay block in
-``tool_tests/conftest.py``.
-
-----
-
 Changelog
 ---------
 

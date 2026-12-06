@@ -1,41 +1,62 @@
 fdb hide
 ========
 
-Hide the contents of one FDB database. This masks all existing entries in the database such that they are permanently inaccessible, without destructively damaging the data or indexes.
+Hide the existing contents of a local TOC FDB database without deleting its
+GRIB or index files. This is useful when a bad cycle needs to be rerun under
+the same key while preserving the original files for diagnostics.
 
-This tool is envisaged for two contexts:
-
-Operational implementation day, to assist rebadging of hindcast data
-Hiding the contents of a damaged FDB in time-critical circumstances to allow rerunning whilst also preserving a trail for later diagnostics.
+``fdb-hide --doit`` appends a ``TOC_CLEAR`` record with path ``*``. It masks
+index and subtoc entries already present in the TOC, not entries written
+later. ``fdb-list --full`` still does not show the hidden fields, and normal
+retrieval no longer returns them. ``fdb-dump-toc`` shows the clear record.
+There is no matching ``unhide`` command. Hiding is also not a retention
+mechanism: a later full ``fdb-wipe`` can delete the hidden files.
 
 Usage
 -----
 
-``fdb hide [options] [DB request]``
+.. code-block:: text
 
-Options
--------
-Database request must match exactly one database.
+   fdb hide [--config=<filename>] [--doit] <DB request>
 
-+----------------------------------------+---------------------------------------------------------------------------------------------------------------------+
-| ``--doit``                             | Do the actual change                                                                                                |
-+----------------------------------------+---------------------------------------------------------------------------------------------------------------------+
-| ``--config=string``                    | FDB configuration filename                                                                                          |
-+----------------------------------------+---------------------------------------------------------------------------------------------------------------------+
+Without ``--doit``, the tool prints the databases it would affect without
+writing a mask. With ``--doit``, it applies the mask to each database key the
+argument expands to, one at a time.
 
+.. warning::
 
-Example
--------
+   Use a fully specified database key and preview it first. A slash-separated
+   date or time list can expand to several databases; it is not an all-or-nothing
+   operation. Field selectors such as ``step`` or ``param`` do not narrow the
+   mask: ``fdb-hide ... ,step=0`` can hide **every step** in that database.
 
-This tool is non-destructive by default (only indicates the changes that will be made)
-::
+If the database contains an overlay, hiding the target masks the mounted
+entries too. It does not hide the source database. To detach only a specific
+link instead of masking the entire target, use :doc:`fdb overlay --remove <overlay>`.
+With SelectFDB, use the local config for the lane that owns the database;
+see :doc:`select-maintenance`.
 
-  % fdb hide class=rd,expver=xxxx,stream=oper,date=20160907,time=0000,domain=g
-  Hide contents of DB: TocDBReader(<path>/fdb5/root/rd:xxxx:oper:20160907:0000:g)
-  Run with --doit to make changes
+Runnable examples
+-----------------
 
-These changes can then be made permanent
-::
-  
-  % fdb hide --doit class=rd,expver=xxxx,stream=oper,date=20160907,time=0000,domain=g
-  Hide contents of DB: TocDBReader(<path>/fdb5/root/rd:xxxx:oper:20160907:0000:g)
+:download:`maintenance-demo.sh <maintenance-demo.sh>` builds a disposable FDB
+from a synthetic GRIB field. With the FDB and ecCodes command-line tools on
+``PATH``, run from the bundle root:
+
+.. code-block:: bash
+
+   export PATH="$PWD/build/bin:$PATH"
+   bash fdb5/docs/fdb/cli_tools/maintenance-demo.sh hide eccodes/samples/regular_ll_sfc_grib1.tmpl
+
+The script prints the sandbox path and leaves the configs, files and results
+there for inspection. It demonstrates:
+
+1. **Preview scope.** Request two dates and see both in the preview, with
+   listings unchanged.
+2. **Hide one cycle.** Apply the mask to just one database. The example
+   includes ``step=0`` to demonstrate that step 3 disappears as well. A
+   retrieval returns no field, the other date remains visible, and checksums
+   confirm that the original data and index files are unchanged.
+3. **Rerun the cycle.** Archive a replacement for step 0 with ``fdb-write``.
+   Retrieval returns the new field; step 3 stays hidden. A ``fdb-wipe`` dry
+   run lists both the old and new files as eligible to be deleted.

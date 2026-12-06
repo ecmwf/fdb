@@ -1,56 +1,148 @@
 fdb overlay
 ===========
 
+Use ``fdb overlay`` (also available as ``fdb-overlay``) to expose a local TOC
+FDB database under a second key. For example, an experimental cycle archived
+as ``class=rd,expver=abcd`` can answer requests for ``class=od,expver=0001``.
+This changes how clients see the data; it does not rename, move, or promote the
+stored GRIB files themselves.
+
+The target's table of contents (TOC) records a link to the source TOC. A
+request for the target can see subsequent writes to the same source database.
+``fdb-list --location`` shows the target keys alongside the physical source
+path. Normal retrieval through ``fdb-read`` rewrites the differing GRIB keys
+on the fly and returns the original field values. Reading the source directly
+still returns the original keys; reading through the overlay incurs additional
+work. Keep the source TOC and data accessible at their existing paths for as
+long as the target depends on them. To overlay across SelectFDB lanes, see
+:doc:`select-maintenance`.
+
 .. warning::
-    This is a **powerful and advanced** command. With power comes **responsibility**.
 
-    This command has the potential to hide data, and **cannot be used repeatedly**.
-
-    It should only be used if you **fully** understand its implications.
-
-Make the contents of one FDB database available as though they were archived using different keys (class or expver).
-
-The new database behaves as though it has a symlink to the old, and any data retrieved will have the relevant keys updated on retrieval (on the fly).
-
-Because data is rewritten on the fly, there may be a significant performance penalty when reading data from an overlaid FDB.
+   ``--force`` can hide fields already present in the target. ``--remove``
+   masks the link without deleting or resetting the target TOC. Do not treat
+   mounting as an idempotent operation or plan to remount the same pair after
+   removal: a forced remount can report success while the link stays masked.
+   Use a fresh target to rehearse, and verify both listings and retrievals.
 
 Usage
 -----
 
-``fdb overlay [options] [source DB request] [target DB request]``
+.. code-block:: text
 
-Options
--------
+   fdb overlay [options] <source DB request> <target DB request>
 
-At least one of class or expver is required.
+Supply one fully specified, schema-level database key on each side. In the
+usual operational schema that means ``class,expver,stream,date,time,domain``.
+Do not use a date/time range to mount multiple cycles or add field selectors
+such as ``param`` or ``step`` to try to mount a subset: this command acts on
+whole databases, and uses only the first database key each argument expands
+to. The two keys must contain the same set of keywords; by default only
+``class`` and ``expver`` may differ.
 
-+----------------------------------------+---------------------------------------------------------------------------------------------------------------------+
-| ``--force``                            | Apply overlay even if the target database already exists                                                            |
-+----------------------------------------+---------------------------------------------------------------------------------------------------------------------+
-| ``--remove``                           | Remove a previously applied FDB overlay. Once an overlay has been removed, it cannot be reapplied.                  |
-+----------------------------------------+---------------------------------------------------------------------------------------------------------------------+
-| ``--variable-keys=string,string``      | | Specify the keys that may vary between mounted DBs.                                                               |
-|                                        | | Defaults: class,expver                                                                                            |
-|                                        | | Currently the code that sets values on the GRIB messages only supports string values. If the set of               |
-|                                        | | keys is extended, the user must ensure that only string type keys are used.                                       |
-+----------------------------------------+---------------------------------------------------------------------------------------------------------------------+
-| ``--config=string``                    | FDB configuration filename                                                                                          |
-+----------------------------------------+---------------------------------------------------------------------------------------------------------------------+
+.. program:: fdb overlay
 
-Example
--------
+.. option:: --force
 
-Add overlay
-::
+   Allow a mount onto an existing target. Native fields and linked fields can
+   coexist; a duplicate can be masked in ordinary reads. Inspect duplicates
+   with ``fdb-list --full --location``.
 
-  % fdb overlay class=rd,expver=xxxx,stream=oper,date=20160907,time=0000 class=rd,expver=xxxz,stream=oper,date=20160907,time=0000
-  Applying {class=rd,expver=xxxx,stream=oper,date=20160907,time=0000,domain=g} (Rule[line=127]) onto {class=rd,expver=xxxz,stream=oper,date=20160907,time=0000,domain=g} (Rule[line=127])
+.. option:: --remove
 
-This overlay can be removed
-::
-  
-  % fdb overlay --remove class=rd,expver=xxxx,stream=oper,date=20160907,time=0000 class=rd,expver=xxxz,stream=oper,date=20160907,time=0000
-  Removing {class=rd,expver=xxxx,stream=oper,date=20160907,time=0000,domain=g} (Rule[line=127]) from {class=rd,expver=xxxz,stream=oper,date=20160907,time=0000,domain=g} (Rule[line=127])
+   Unmount the specified source from the target. Both databases must still
+   exist. The target TOC remains, and any native target fields are unaffected
+   by the unmount itself.
 
+.. option:: --variable-keys=string,string
 
+   Replace the list of keywords allowed to differ (default ``class,expver``).
+   Use only string-valued GRIB keys: on-the-fly rewriting only supports
+   string setters. If you narrowed this list to mount, check that the keys
+   still pass the allowlist when unmounting.
 
+.. option:: --config=filename
+
+   Use this FDB configuration for both database requests.
+
+Runnable examples
+-----------------
+
+:download:`overlay-demo.sh <overlay-demo.sh>` creates its own local FDBs,
+schema, and synthetic GRIB fields, and checks the results. It requires the FDB
+and ecCodes command-line tools on ``PATH`` and the ecCodes
+``regular_ll_sfc_grib1.tmpl`` sample as a file. Run from the bundle root, for
+example:
+
+.. code-block:: bash
+
+   export PATH="$PWD/build/bin:$PATH"
+   bash fdb5/docs/fdb/cli_tools/overlay-demo.sh eccodes/samples/regular_ll_sfc_grib1.tmpl
+
+The script prints the sandbox path and leaves its GRIBs, requests, configs and
+TOCs there for inspection. You can delete that temporary directory when done.
+
+1. **Alias just one cycle.** Mount the 00 UTC database from ``expver=abcd`` as
+   ``expver=abce`` with ``--variable-keys=expver``. Data for 12 UTC was also
+   archived, but a listing of the alias finds only 00 UTC. The optional
+   ``WITH_GRIBJUMP=1`` run also scans and extracts a few values under the
+   ``abce`` request; the index sidecar is next to the *source* data file.
+
+2. **Read the experimental field as operational data.** Mount the same
+   source under ``class=od,expver=0001`` using the default allowlist. The
+   following is the core of the example, with ``archive.yaml`` and
+   ``operational.mars`` as generated by the script:
+
+   .. code-block:: bash
+
+      cycle=stream=oper,date=20250115,time=0000,domain=g
+      source="class=rd,expver=abcd,$cycle"
+      target="class=od,expver=0001,$cycle"
+      fdb-overlay --config=archive.yaml "$source" "$target"
+      fdb-list --config=archive.yaml --location "$target"
+      fdb-read --config=archive.yaml --raw operational.mars operational.grib
+      grib_get -p class,expver,min,max operational.grib  # od 0001 280 280
+
+   ``fdb-dump-toc`` shows the source link; ``grib_compare`` confirms that
+   retrieval matches an explicit header edit. The demo uses ``--raw`` so
+   MARS request expansion does not reinterpret the synthetic parameter ID.
+
+3. **See later writes through the same link.** After mounting, write a step-3
+   field to the same experimental cycle using ``fdb-write``. It immediately
+   appears under the operational key in a new ``fdb-list`` invocation.
+
+4. **Create an independent copy.** Use the request-file form of ``fdb-copy``
+   to retrieve and rearchive the rewritten GRIB in a separate FDB:
+
+   .. code-block:: bash
+
+      fdb-copy --source=archive.yaml --target=materialized.yaml --raw operational.mars
+
+   This copy still retrieves as ``od/0001`` after unmounting the overlay.
+   In the tested build, ``fdb-copy --from-list`` instead reads the physical
+   field bytes and archives them with the original ``rd/abcd`` headers. Do
+   not assume that a logical key shown by a listing is already encoded in
+   the referenced file.
+
+5. **Observe a collision on an existing target.** Archive native step-0 and
+   step-6 fields as ``od/0002`` first. Mounting onto this target requires
+   ``--force``. ``fdb-list --full --location`` shows both step-0 entries;
+   ``fdb-read`` returns the mounted value (280) rather than the native one
+   (295). The native step-6 field remains visible. After ``--remove``, reading
+   step 0 returns 295 again.
+
+6. **Unmount rather than wipe.** Removing the original source/target pair
+   makes the linked fields disappear from the target, but leaves the source
+   and independent copy readable:
+
+   .. code-block:: bash
+
+      fdb-overlay --config=archive.yaml --remove "$source" "$target"
+      fdb-list --config=archive.yaml --ignore-no-data "$target"
+
+   ``fdb-dump-toc`` shows the mask record. A target-side ``fdb-wipe`` dry run
+   in example 5 marks linked files as protected and native files as eligible
+   for deletion. Applying that wipe deletes the eligible native files but
+   leaves the overlay mounted. To remove the target database itself, first
+   unmount the overlay while the source still exists, then preview the wipe
+   again.

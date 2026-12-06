@@ -4,6 +4,7 @@ CLI Tools
 FDB provides CLI tools for archiving and retrieving data, administrative maintenance, and debugging.
 
 All tools can be invoked through the :doc:`fdb <fdb>` wrapper command or directly as ``fdb-<command>``.
+See the :ref:`fdb-support-matrix` for command support by FDB type.
 
 .. toctree::
    :hidden:
@@ -23,6 +24,7 @@ All tools can be invoked through the :doc:`fdb <fdb>` wrapper command or directl
    hide
    move
    overlay
+   select-maintenance
    root
    dump
    dump-index
@@ -75,9 +77,11 @@ Special Purpose Tools
    * - :doc:`fdb hide <hide>`
      - Mask all entries in a database so they are permanently inaccessible, without destroying data.
    * - :doc:`fdb move <move>`
-     - Lock and duplicate a database to another root.
+     - Migrate a database to another root, optionally keeping the locked source.
    * - :doc:`fdb overlay <overlay>`
      - Overlay entries from one database onto another. Advanced use only.
+   * - :doc:`Maintaining SelectFDB lanes <select-maintenance>`
+     - Migrate, hide, or rebadge data in a multi-lane deployment.
    * - :doc:`fdb root <root>`
      - Find the on-disk location of specified databases.
 

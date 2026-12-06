@@ -23,6 +23,7 @@ the MARS Archive.
    content/config-schema
    content/environment-variables
    cli_tools/index
+   content/support-matrix
    content/api
    content/license
    genindex
