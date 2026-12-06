@@ -172,13 +172,6 @@ and forwarded to the Python logging system (level `INFO`). On non-zero exit the
 full output is logged at `ERROR` level and a `CalledProcessError` is raised,
 failing the test with a clear diagnostic.
 
-### Known Expected Failures
-
-`overlay/wipe.sh` is marked `xfail` in both `no_subtocs/` and `subtocs/`
-variants due to issue **FDB-652**. Once the issue is resolved, the `xfail`
-marks and the separate overlay handling in `tool_tests/conftest.py` can be
-removed and `overlay` added to the standard case list.
-
 ### Python API Tests
 
 `python_api/list/test_list.py` exercises `pyfdb.FDB` directly (no shell scripts). It tests:

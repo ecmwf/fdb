@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026- European Centre for Medium-Range Weather Forecasts (ECMWF)
+# SPDX-License-Identifier: Apache-2.0
+
+set -euxo pipefail
+
+srcdir="@CMAKE_CURRENT_SOURCE_DIR@"
+config=$1
+case "$config" in
+    shared_root.yaml) catroot=localroot; storoot=localroot ;;
+    separate_cat_store.yaml) catroot=catalogueroot; storoot=storeroot ;;
+    *) exit 2 ;;
+esac
+
+fdbwrite="$<TARGET_FILE:fdb-write>"
+fdbread="$<TARGET_FILE:fdb-read>"
+fdboverlay="$<TARGET_FILE:fdb-overlay>"
+fdbwipe="$<TARGET_FILE:fdb-wipe>"
+gribset="$<TARGET_FILE:grib_set>"
+gribcompare="$<TARGET_FILE:grib_compare>"
+
+work=$(mktemp -d "@CMAKE_CURRENT_BINARY_DIR@/wipe-overlay.XXXXXX")
+trap 'rm -rf -- "$work"' EXIT
+cd "$work"
+mkdir -p "$catroot" "$storoot"
+export FDB_HOME="$work"
+cp "$srcdir/$config" config.yaml
+printf '\nschema: ./schema\n' >> config.yaml
+cp "$srcdir/../../../regressions/FDB-307/schema" .
+
+source=class=rd,expver=xxxx,stream=oper,date=20201102,time=0000,domain=g
+target=class=rd,expver=xxxy,stream=oper,date=20201102,time=0000,domain=g
+source_dir=rd:xxxx:oper:20201102:0000:g
+target_dir=rd:xxxy:oper:20201102:0000:g
+"$gribset" -s expver=xxxy,step=6 "$srcdir/x.grib" native.grib
+"$gribset" -s expver=xxxy "$srcdir/x.grib" expected-overlay.grib
+"$fdbwrite" --config=config.yaml "$srcdir/x.grib" native.grib
+"$fdboverlay" --config=config.yaml --force "$source" "$target"
+
+# Put the unexpected file in the store, not in the catalogue if roots differ.
+note="$storoot/$target_dir/target-note.txt"
+touch "$note"
+native_data=("$storoot/$target_dir/"*.data)
+[[ -f ${native_data[0]} ]]
+
+# Refusal without the unsafe flag must not delete any files.
+if "$fdbwipe" --config=config.yaml --doit "$target" > refused.log 2>&1; then
+    echo 'Wipe should reject the unexpected file without --unsafe-wipe-all' >&2
+    exit 1
+fi
+grep -F 'Cannot fully wipe unclean FDB database' refused.log
+[[ -f $note && -f ${native_data[0]} ]]
+
+# With the flag the native files and note disappear, but the alias stays readable.
+"$fdbwipe" --config=config.yaml --doit --unsafe-wipe-all "$target"
+[[ ! -e $note && ! -e ${native_data[0]} ]]
+[[ -f $catroot/$target_dir/toc && -f $catroot/$target_dir/schema ]]
+if [[ $catroot != "$storoot" ]]; then
+    [[ ! -e $storoot/$target_dir ]]
+fi
+"$fdbread" --config=config.yaml --extract expected-overlay.grib actual-overlay.grib
+"$gribcompare" expected-overlay.grib actual-overlay.grib
+"$fdbread" --config=config.yaml --extract native.grib wiped-native.grib
+[[ ! -s wiped-native.grib ]]
+
+# Unmounting allows a full wipe of the remaining catalogue. The source survives.
+"$fdboverlay" --config=config.yaml --remove "$source" "$target"
+"$fdbwipe" --config=config.yaml --doit "$target"
+[[ ! -e $catroot/$target_dir && ! -e $storoot/$target_dir ]]
+"$fdbread" --config=config.yaml --extract "$srcdir/x.grib" actual-source.grib
+"$gribcompare" "$srcdir/x.grib" actual-source.grib
+
+# A normal full wipe with both catalogue and store present still removes both.
+"$fdbwipe" --config=config.yaml --doit "$source"
+[[ ! -e $catroot/$source_dir && ! -e $storoot/$source_dir ]]

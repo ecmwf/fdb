@@ -25,7 +25,7 @@ def test_data_path() -> pathlib.Path:
 
 
 # Cases whose scripts live under no_subtocs/<case>/ and subtocs/<case>/.
-_CASES = ["info", "hide", "grib2fdb5", "list", "purge", "read", "root", "wipe", "write"]
+_CASES = ["info", "hide", "grib2fdb5", "list", "overlay", "purge", "read", "root", "wipe", "write"]
 
 
 def _make_script_params(case: str) -> list:
@@ -61,21 +61,3 @@ def pytest_generate_tests(metafunc):
         params = _make_script_params(case)
         # fdb_env is indirect: pytest passes the FdbEnvSpec as request.param
         metafunc.parametrize(["fdb_env", script_param], params, indirect=["fdb_env"])
-
-    # Overlay is handled separately: wipe.sh is xfail pending FDB-652.
-    if "overlay_script" in metafunc.fixturenames:
-        params = []
-        for spec in ALL_LOCAL_SPECS:
-            for script in search_scripts("overlay", subtocs=spec.subtocs):
-                marks = list(spec.marks)
-                if script.name == "wipe.sh":
-                    marks.append(pytest.mark.xfail)  # TODO(TKR): FDB-652
-                params.append(
-                    pytest.param(
-                        spec,
-                        script,
-                        id=f"{spec.id}::{script.name}",
-                        marks=marks,
-                    )
-                )
-        metafunc.parametrize(["fdb_env", "overlay_script"], params, indirect=["fdb_env"])

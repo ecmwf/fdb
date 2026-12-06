@@ -242,8 +242,15 @@ void WipeCoordinator::doWipeURIs(const CatalogueWipeState& catalogueWipeState,
         catalogueWipeState.clearControlState();
     }
 
+    const auto catalogueURI = catalogue->uri();
     for (const auto& [uri, storeState] : storeWipeStates) {
         if (storeWiped[uri]) {
+            continue;
+        }
+        // A TOC file store may have no remaining data while the catalogue still needs
+        // the shared directory (e.g. a target retaining its overlay links).
+        if (!catWipeAll && catalogueURI.scheme() == "toc" && uri.scheme() == "file" &&
+            catalogueURI.path().sameAs(uri.path())) {
             continue;
         }
         const Store& store = storeState->store(config);
