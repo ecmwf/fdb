@@ -128,8 +128,36 @@ def test_fdb_app_config_only_without_discovery(function_tmp, monkeypatch):
     print(fdb.config())
 
 
+def test_fdb_app_config_only_fdb_home_bootstrap(empty_fdb_setup, function_tmp, monkeypatch):
+    # Bootstrap config: fdb_home only, no type. The real config lives in the
+    # standard etc/fdb location under that home and must be found in the
+    # second lookup pass.
+    home = function_tmp / "fdb_home"
+    config_dir = home / "etc" / "fdb"
+    config_dir.mkdir(parents=True)
+    real_config = config_dir / "config.yaml"
+    real_config.write_text(empty_fdb_setup.read_text())
+
+    bootstrap = function_tmp / "bootstrap.yaml"
+    bootstrap.write_text(f"fdb_home: {home}\n")
+    monkeypatch.setenv("FDB5_CONFIG_FILE", str(bootstrap))
+
+    app_config = {"useSubToc": True}
+    fdb = FDB(app_config=app_config)
+
+    system_config, returned_app_config = fdb.config()
+    assert system_config.pop("configSource") == str(real_config)
+    assert system_config["type"] == "local"
+    assert returned_app_config == app_config
+
+
 def test_fdb_app_config_only_use_sub_toc(empty_fdb_setup, build_grib_messages, monkeypatch):
-    monkeypatch.setenv("FDB5_CONFIG_FILE", str(empty_fdb_setup))
+    # Inherited overrides would defeat the fixture: FDB_CONFIG/FDB5_CONFIG take
+    # precedence over the config file, and FDB(5)_SUB_TOCS enables sub-tocs
+    # regardless of app_config.
+    for variable in ("FDB_CONFIG", "FDB5_CONFIG", "FDB_SUB_TOCS", "FDB5_SUB_TOCS"):
+        monkeypatch.delenv(variable, raising=False)
+    monkeypatch.setenv("FDB_CONFIG_FILE", str(empty_fdb_setup))
 
     fdb = FDB(app_config={"useSubToc": True})
     fdb.archive(build_grib_messages.read_bytes())
