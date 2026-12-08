@@ -129,8 +129,10 @@ class FDB:
         if config is not None:
             internal_config = Config(config, app_config)
         elif app_config is not None:
-            # No system config given: discover it via the automated lookup,
-            # with the app config applied on top.
+            # No system config given: discover it via the automated lookup, with the
+            # app config applied on top. Expand here so the FDB constructor sees the
+            # discovered values (e.g. "statistics"), and an fdb_home bootstrap resolves
+            # in the second lookup pass inside FDBFactory::build().
             internal_config = Config(ConfigMapper.empty_to_json(), app_config)
         else:
             self.FDB = _FDB()
