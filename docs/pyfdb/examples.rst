@@ -101,6 +101,17 @@ representation of the configuration or as a ``Dict[str, Any]`` as shown below.
 
 .. clear-namespace
 
+The ``app_config`` can also be used without a system ``config``. The system
+configuration is then located by the automated lookup (``FDB5_CONFIG``,
+``FDB5_CONFIG_FILE`` or ``$FDB_HOME/etc/fdb/...``), while ``app_config`` tunes
+the behaviour of the calling application:
+
+.. code-block:: python
+
+    fdb = pyfdb.FDB(app_config={"useSubToc": True})
+
+.. clear-namespace
+
 For convenience, the ``FDB`` instance implements the ``Python`` context manager interface:
 
 .. code-block:: python

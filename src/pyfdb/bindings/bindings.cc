@@ -163,9 +163,10 @@ PYBIND11_MODULE(_pyfdb_bindings, m) {
         .def(py::init([]() { return fdb5::Config(); }))
         .def(py::init([](const std::string& config, const std::optional<std::string>& app_config) {
             if (app_config.has_value()) {
-                return fdb5::Config(eckit::YAMLConfiguration(config), eckit::YAMLConfiguration(app_config.value()));
+                return fdb5::Config(eckit::YAMLConfiguration(config), eckit::YAMLConfiguration(app_config.value()))
+                    .expandConfig();
             }
-            return fdb5::Config(eckit::YAMLConfiguration(config));
+            return fdb5::Config(eckit::YAMLConfiguration(config)).expandConfig();
         }))
         .def("json",
              [](const fdb5::Config& config) {
