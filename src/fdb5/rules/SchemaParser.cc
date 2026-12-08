@@ -144,15 +144,17 @@ std::unique_ptr<Predicate> SchemaParser::parsePredicate(eckit::StringDict& types
         }
     }
 
+    // An exclusion must be honoured whatever the number of values: 'key=!a' excludes 'a' just as 'key=!a/b' excludes both
+    if (exclude) {
+        return std::make_unique<Predicate>(k, new ExcludeAll(values));
+    }
+
     switch (values.size()) {
         case 0:
             return std::make_unique<Predicate>(k, new MatchAlways());
         case 1:
             return std::make_unique<Predicate>(k, new MatchValue(*values.begin()));
         default:
-            if (exclude) {
-                return std::make_unique<Predicate>(k, new ExcludeAll(values));
-            }
             return std::make_unique<Predicate>(k, new MatchAny(values));
     }
 }
