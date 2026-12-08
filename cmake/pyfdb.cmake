@@ -48,6 +48,14 @@ add_custom_command(
     DEPENDS "${_pyfdb_src}/../LICENSE"
     COMMENT "Copying LICENSE to staging..."
 )
+add_custom_command(
+    OUTPUT ${PYFDB_STAGING}/CHANGELOG.md
+    COMMAND ${CMAKE_COMMAND} -E copy
+        "${_pyfdb_src}/pyfdb/CHANGELOG.md"
+        "${PYFDB_STAGING}/CHANGELOG.md"
+    DEPENDS "${_pyfdb_src}/pyfdb/CHANGELOG.md"
+    COMMENT "Copying CHANGELOG.md to staging..."
+)
 configure_file(
     ${CMAKE_CURRENT_LIST_DIR}/pyfdb_setup.py.in
     ${PYFDB_STAGING}/setup.py
@@ -66,6 +74,7 @@ file(GLOB_RECURSE
 )
 list(APPEND _pyfdb_package_files
     "${_pyfdb_src}/pyfdb/README.md"
+    "${_pyfdb_src}/pyfdb/CHANGELOG.md"
     "${_pyfdb_src}/../LICENSE"
 )
 add_custom_command(
@@ -75,6 +84,7 @@ add_custom_command(
     WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
     DEPENDS ${_pyfdb_package_files} pyfdb_bindings
             ${PYFDB_STAGING}/README.md ${PYFDB_STAGING}/LICENSE
+            ${PYFDB_STAGING}/CHANGELOG.md
     COMMENT "Building Python wheel for pyfdb..."
 )
 add_custom_target(pyfdb-wheel ALL DEPENDS ${CMAKE_BINARY_DIR}/pyfdb.wheel.stamp)
