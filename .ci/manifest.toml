@@ -265,3 +265,7 @@ ref = "develop"
 [[trigger-downstream]]
 repo = "ecmwf/pgen"
 ref = "develop"
+
+[[trigger-downstream]]
+repo = "ecmwf/hermes-server"
+ref = "develop"
