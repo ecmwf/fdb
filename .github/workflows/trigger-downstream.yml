@@ -322,6 +322,34 @@ jobs:
       resolved-ref: ${{ needs.resolve.outputs.gribjump-ref }}
     secrets: inherit
 
+  hermes_server:
+    name: hermes-server
+    needs: [ci-approval, context, label-gate, validate, resolve]
+    runs-on: ubuntu-latest
+    steps:
+      - id: mint
+        uses: ecmwf/ci-infrastructure/actions/mint-token@main
+        with:
+          client-id: ${{ vars.CI_DISPATCHER_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CI_DISPATCHER_APP_PRIVATE_KEY }}
+          repositories: hermes-server
+          permissions: actions:write
+      - name: Dispatch hermes-server (private consumer)
+        uses: ecmwf/ci-infrastructure/actions/dispatch-and-wait@main
+        with:
+          consumer-repo: ecmwf/hermes-server
+          ref: develop
+          from-repo: ${{ github.repository }}
+          from-sha: ${{ needs.context.outputs.head-sha }}
+          from-jobs: '["fdb/build"]'
+          branch: ${{ needs.context.outputs.head-branch }}
+          fallback-ref: develop
+          pin: ${{ needs.resolve.outputs.pins }}
+          token: ${{ steps.mint.outputs.token }}
+          artifact-names: ''
+          wait-for-run-conclusion: 'true'
+    if: ${{ needs['label-gate'].outputs.run == 'true' && (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 1) && !contains(needs['label-gate'].outputs.quarantined, ',hermes-server,') }}
+
   multio:
     name: multio
     needs: [ci-approval, context, label-gate, validate, resolve, rebuild-producers]
@@ -423,6 +451,7 @@ jobs:
       - label-gate
       - validate
       - gribjump
+      - hermes_server
       - multio
       - pgen
       - polytope
@@ -437,7 +466,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           state=success
-          for r in ${{ needs.validate.result }} ${{ needs.gribjump.result }} ${{ needs.multio.result }} ${{ needs.pgen.result }} ${{ needs.polytope.result }} ${{ needs.zfdb.result }}; do
+          for r in ${{ needs.validate.result }} ${{ needs.gribjump.result }} ${{ needs.hermes_server.result }} ${{ needs.multio.result }} ${{ needs.pgen.result }} ${{ needs.polytope.result }} ${{ needs.zfdb.result }}; do
             if [ "$r" = failure ] || [ "$r" = cancelled ]; then
               state=failure
             fi
