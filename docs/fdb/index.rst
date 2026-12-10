@@ -26,6 +26,7 @@ the MARS Archive.
    content/environment-variables
    content/rados-backend
    cli_tools/index
+   content/support-matrix
    content/api
    content/license
    genindex

@@ -118,7 +118,7 @@ env:
 
 jobs:
   resolve:
-    if: (contains(fromJSON(inputs.from-jobs), 'metkit/build') || contains(fromJSON(inputs.from-jobs), 'eccodes/build') || contains(fromJSON(inputs.from-jobs), 'ecbuild/build') || contains(fromJSON(inputs.from-jobs), 'stack-deps/build') || contains(fromJSON(inputs.from-jobs), 'eckit/build') || inputs.rebuild-request) && !inputs.resolved
+    if: (contains(fromJSON(inputs.from-jobs), 'metkit/build') || contains(fromJSON(inputs.from-jobs), 'eccodes/build') || contains(fromJSON(inputs.from-jobs), 'ecbuild/build') || contains(fromJSON(inputs.from-jobs), 'stack-deps/build') || contains(fromJSON(inputs.from-jobs), 'eckit/build') || contains(fromJSON(inputs.from-jobs), 'odc/build') || inputs.rebuild-request) && !inputs.resolved
     runs-on: ubuntu-latest
     outputs:
       ref: ${{ steps.r.outputs.own-sha }}
@@ -130,7 +130,7 @@ jobs:
         with:
           client-id: ${{ vars.CI_READER_APP_CLIENT_ID }}
           private-key: ${{ secrets.CI_READER_APP_PRIVATE_KEY }}
-          repositories: ecbuild,eccodes,eckit,fdb,metkit,stack-dependencies
+          repositories: ecbuild,eccodes,eccodes-python,eckit,fdb,findlibs,metkit,odc,stack-dependencies
           permissions: contents:read actions:read
       - id: pick
         uses: ecmwf/ci-infrastructure/actions/pick-ref@main
@@ -162,13 +162,13 @@ jobs:
         uses: ecmwf/ci-infrastructure/actions/dispatch-producers@main
         with:
           dispatch-plans: ${{ needs.resolve.outputs.dispatch-plans }}
-          repositories: ecbuild,eccodes,eckit,fdb,metkit,stack-dependencies
+          repositories: ecbuild,eccodes,eccodes-python,eckit,fdb,findlibs,metkit,odc,stack-dependencies
           client-id: ${{ vars.CI_DISPATCHER_APP_CLIENT_ID }}
           app-private-key: ${{ secrets.CI_DISPATCHER_APP_PRIVATE_KEY }}
 
   fdb__build:
     needs: [resolve, rebuild-producers]
-    if: ${{ !failure() && !cancelled() && (contains(fromJSON(inputs.from-jobs), 'metkit/build') || contains(fromJSON(inputs.from-jobs), 'eccodes/build') || contains(fromJSON(inputs.from-jobs), 'ecbuild/build') || contains(fromJSON(inputs.from-jobs), 'stack-deps/build') || contains(fromJSON(inputs.from-jobs), 'eckit/build') || inputs.rebuild-request) }}
+    if: ${{ !failure() && !cancelled() && (contains(fromJSON(inputs.from-jobs), 'metkit/build') || contains(fromJSON(inputs.from-jobs), 'eccodes/build') || contains(fromJSON(inputs.from-jobs), 'ecbuild/build') || contains(fromJSON(inputs.from-jobs), 'stack-deps/build') || contains(fromJSON(inputs.from-jobs), 'eckit/build') || contains(fromJSON(inputs.from-jobs), 'odc/build') || inputs.rebuild-request) }}
     name: fdb/build (${{ matrix._resolved['job-name'] }})
     runs-on: ${{ matrix['runs-on'] }}
     container:
@@ -182,7 +182,7 @@ jobs:
         with:
           client-id: ${{ vars.CI_READER_APP_CLIENT_ID }}
           private-key: ${{ secrets.CI_READER_APP_PRIVATE_KEY }}
-          repositories: ecbuild,eccodes,eckit,fdb,metkit,stack-dependencies
+          repositories: ecbuild,eccodes,eccodes-python,eckit,fdb,findlibs,metkit,odc,stack-dependencies
           permissions: contents:read actions:read
       - name: Announce image
         uses: ecmwf/ci-infrastructure/actions/announce-image@main
@@ -214,7 +214,7 @@ jobs:
 
   check-start__fdb__build:
     needs: [resolve]
-    if: ${{ !failure() && !cancelled() && (contains(fromJSON(inputs.from-jobs), 'metkit/build') || contains(fromJSON(inputs.from-jobs), 'eccodes/build') || contains(fromJSON(inputs.from-jobs), 'ecbuild/build') || contains(fromJSON(inputs.from-jobs), 'stack-deps/build') || contains(fromJSON(inputs.from-jobs), 'eckit/build') || inputs.rebuild-request) && github.event_name == 'workflow_dispatch' && inputs.from-jobs != '[]' }}
+    if: ${{ !failure() && !cancelled() && (contains(fromJSON(inputs.from-jobs), 'metkit/build') || contains(fromJSON(inputs.from-jobs), 'eccodes/build') || contains(fromJSON(inputs.from-jobs), 'ecbuild/build') || contains(fromJSON(inputs.from-jobs), 'stack-deps/build') || contains(fromJSON(inputs.from-jobs), 'eckit/build') || contains(fromJSON(inputs.from-jobs), 'odc/build') || inputs.rebuild-request) && github.event_name == 'workflow_dispatch' && inputs.from-jobs != '[]' }}
     runs-on: ubuntu-latest
     permissions: {}
     outputs:
@@ -250,7 +250,7 @@ jobs:
 
   fdb__python:
     needs: [resolve, rebuild-producers, fdb__build]
-    if: ${{ !failure() && !cancelled() && (contains(fromJSON(inputs.from-jobs), 'metkit/build') || contains(fromJSON(inputs.from-jobs), 'eccodes/build') || contains(fromJSON(inputs.from-jobs), 'ecbuild/build') || contains(fromJSON(inputs.from-jobs), 'stack-deps/build') || contains(fromJSON(inputs.from-jobs), 'eckit/build') || inputs.rebuild-request) && needs.fdb__build.result == 'success' }}
+    if: ${{ !failure() && !cancelled() && (contains(fromJSON(inputs.from-jobs), 'metkit/build') || contains(fromJSON(inputs.from-jobs), 'eccodes/build') || contains(fromJSON(inputs.from-jobs), 'ecbuild/build') || contains(fromJSON(inputs.from-jobs), 'stack-deps/build') || contains(fromJSON(inputs.from-jobs), 'eckit/build') || contains(fromJSON(inputs.from-jobs), 'odc/build') || inputs.rebuild-request) && needs.fdb__build.result == 'success' }}
     name: fdb/python (${{ matrix._resolved['job-name'] }})
     runs-on: ${{ matrix['runs-on'] }}
     container:
@@ -264,7 +264,7 @@ jobs:
         with:
           client-id: ${{ vars.CI_READER_APP_CLIENT_ID }}
           private-key: ${{ secrets.CI_READER_APP_PRIVATE_KEY }}
-          repositories: ecbuild,eccodes,eckit,fdb,metkit,stack-dependencies
+          repositories: ecbuild,eccodes,eccodes-python,eckit,fdb,findlibs,metkit,odc,stack-dependencies
           permissions: contents:read actions:read
       - name: Announce image
         uses: ecmwf/ci-infrastructure/actions/announce-image@main
@@ -296,7 +296,7 @@ jobs:
 
   check-start__fdb__python:
     needs: [resolve]
-    if: ${{ !failure() && !cancelled() && (contains(fromJSON(inputs.from-jobs), 'metkit/build') || contains(fromJSON(inputs.from-jobs), 'eccodes/build') || contains(fromJSON(inputs.from-jobs), 'ecbuild/build') || contains(fromJSON(inputs.from-jobs), 'stack-deps/build') || contains(fromJSON(inputs.from-jobs), 'eckit/build') || inputs.rebuild-request) && github.event_name == 'workflow_dispatch' && inputs.from-jobs != '[]' }}
+    if: ${{ !failure() && !cancelled() && (contains(fromJSON(inputs.from-jobs), 'metkit/build') || contains(fromJSON(inputs.from-jobs), 'eccodes/build') || contains(fromJSON(inputs.from-jobs), 'ecbuild/build') || contains(fromJSON(inputs.from-jobs), 'stack-deps/build') || contains(fromJSON(inputs.from-jobs), 'eckit/build') || contains(fromJSON(inputs.from-jobs), 'odc/build') || inputs.rebuild-request) && github.event_name == 'workflow_dispatch' && inputs.from-jobs != '[]' }}
     runs-on: ubuntu-latest
     permissions: {}
     outputs:

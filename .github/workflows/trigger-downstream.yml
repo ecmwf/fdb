@@ -30,7 +30,7 @@ jobs:
   ci-approval:
     runs-on: ubuntu-latest
     permissions:
-      pull-requests: write
+      contents: read
     steps:
       - uses: ecmwf/ci-infrastructure/actions/require-ci-approval@main
 
@@ -64,6 +64,7 @@ jobs:
     outputs:
       run: ${{ steps.gate.outputs.run }}
       depth: ${{ steps.gate.outputs.depth }}
+      quarantined: ${{ steps.gate.outputs.quarantined }}
     steps:
       - name: Check the downstream-CI label
         id: gate
@@ -108,6 +109,10 @@ jobs:
     outputs:
       gribjump: ${{ steps.r-gribjump.outcome == 'success' && steps.r-gribjump.outputs.json || '' }}
       gribjump-ref: ${{ steps.r-gribjump.outcome == 'success' && steps.r-gribjump.outputs.own-sha || '' }}
+      multio: ${{ steps.r-multio.outcome == 'success' && steps.r-multio.outputs.json || '' }}
+      multio-ref: ${{ steps.r-multio.outcome == 'success' && steps.r-multio.outputs.own-sha || '' }}
+      polytope: ${{ steps.r-polytope.outcome == 'success' && steps.r-polytope.outputs.json || '' }}
+      polytope-ref: ${{ steps.r-polytope.outcome == 'success' && steps.r-polytope.outputs.own-sha || '' }}
       pins: ${{ steps.pins.outputs.pins }}
       dispatch-plans: ${{ steps.plans.outputs.dispatch-plans }}
     steps:
@@ -116,7 +121,7 @@ jobs:
         with:
           client-id: ${{ vars.CI_READER_APP_CLIENT_ID }}
           private-key: ${{ secrets.CI_READER_APP_PRIVATE_KEY }}
-          repositories: ecbuild,eccodes,eckit,fdb,gribjump,metkit,stack-dependencies
+          repositories: atlas,atlas-orca,conflator,ecbuild,eccodes,eccodes-python,eckit,fckit,fdb,findlibs,gribjump,metkit,mir,multio,odc,polytope,stack-dependencies
           permissions: contents:read actions:read
       - name: Pin the commits the upstream's CI resolved
         env:
@@ -162,12 +167,90 @@ jobs:
         run: 'echo "PINS=${R_PINS}" >> "$GITHUB_ENV"
 
           echo "EXPECTED=${EXPECTED} ${R_ARTIFACTS}" >> "$GITHUB_ENV"'
+      - id: pick-multio
+        if: (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 1)
+        uses: ecmwf/ci-infrastructure/actions/pick-ref@main
+        with:
+          repo: ecmwf/multio
+          try-branch: ${{ needs.context.outputs.head-branch }}
+          fallback-ref: develop
+          token: ${{ steps.mint.outputs.token }}
+      - if: (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 1)
+        uses: actions/checkout@v6
+        with:
+          repository: ecmwf/multio
+          ref: ${{ steps.pick-multio.outputs.ref }}
+          token: ${{ steps.mint.outputs.token }}
+          persist-credentials: false
+          path: .downstream/multio
+          sparse-checkout: .ci
+      - name: Resolve multio
+        id: r-multio
+        if: (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 1)
+        continue-on-error: true
+        uses: ecmwf/ci-infrastructure/actions/resolve-deps@main
+        with:
+          manifest: .downstream/multio/.ci/manifest.toml
+          current-branch: ${{ steps.pick-multio.outputs.ref }}
+          pin: ${{ env.PINS }}
+          expected-artifacts: ${{ env.EXPECTED }}
+          matrix: build,python
+          token: ${{ steps.mint.outputs.token }}
+          rebuild-missing: 'true'
+      - name: Carry multio's commits to the next consumer
+        if: steps.r-multio.outcome == 'success'
+        env:
+          R_PINS: ${{ steps.r-multio.outputs.pins }}
+          R_ARTIFACTS: ${{ steps.r-multio.outputs.artifacts }}
+        run: 'echo "PINS=${R_PINS}" >> "$GITHUB_ENV"
+
+          echo "EXPECTED=${EXPECTED} ${R_ARTIFACTS}" >> "$GITHUB_ENV"'
+      - id: pick-polytope
+        if: (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 2)
+        uses: ecmwf/ci-infrastructure/actions/pick-ref@main
+        with:
+          repo: ecmwf/polytope
+          try-branch: ${{ needs.context.outputs.head-branch }}
+          fallback-ref: develop
+          token: ${{ steps.mint.outputs.token }}
+      - if: (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 2)
+        uses: actions/checkout@v6
+        with:
+          repository: ecmwf/polytope
+          ref: ${{ steps.pick-polytope.outputs.ref }}
+          token: ${{ steps.mint.outputs.token }}
+          persist-credentials: false
+          path: .downstream/polytope
+          sparse-checkout: .ci
+      - name: Resolve polytope
+        id: r-polytope
+        if: (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 2)
+        continue-on-error: true
+        uses: ecmwf/ci-infrastructure/actions/resolve-deps@main
+        with:
+          manifest: .downstream/polytope/.ci/manifest.toml
+          current-branch: ${{ steps.pick-polytope.outputs.ref }}
+          pin: ${{ env.PINS }}
+          expected-artifacts: ${{ env.EXPECTED }}
+          matrix: test
+          token: ${{ steps.mint.outputs.token }}
+          rebuild-missing: 'true'
+      - name: Carry polytope's commits to the next consumer
+        if: steps.r-polytope.outcome == 'success'
+        env:
+          R_PINS: ${{ steps.r-polytope.outputs.pins }}
+          R_ARTIFACTS: ${{ steps.r-polytope.outputs.artifacts }}
+        run: 'echo "PINS=${R_PINS}" >> "$GITHUB_ENV"
+
+          echo "EXPECTED=${EXPECTED} ${R_ARTIFACTS}" >> "$GITHUB_ENV"'
       - id: pins
         run: echo "pins=${PINS}" >> "$GITHUB_OUTPUT"
       - id: plans
         env:
           PLANS_0: ${{ steps.r-gribjump.outputs.dispatch-plans || '[]' }}
-        run: 'plans=$(printf ''%s\n'' "${PLANS_0}" | jq -cs ''add // []'')
+          PLANS_1: ${{ steps.r-multio.outputs.dispatch-plans || '[]' }}
+          PLANS_2: ${{ steps.r-polytope.outputs.dispatch-plans || '[]' }}
+        run: 'plans=$(printf ''%s\n'' "${PLANS_0}" "${PLANS_1}" "${PLANS_2}" | jq -cs ''add // []'')
 
           echo "dispatch-plans=${plans}" >> "$GITHUB_OUTPUT"'
 
@@ -179,7 +262,7 @@ jobs:
         uses: ecmwf/ci-infrastructure/actions/dispatch-producers@main
         with:
           dispatch-plans: ${{ needs.resolve.outputs.dispatch-plans }}
-          repositories: ecbuild,eccodes,eckit,fdb,gribjump,metkit,stack-dependencies
+          repositories: atlas,atlas-orca,conflator,ecbuild,eccodes,eccodes-python,eckit,fckit,fdb,findlibs,gribjump,metkit,mir,multio,odc,polytope,stack-dependencies
           client-id: ${{ vars.CI_DISPATCHER_APP_CLIENT_ID }}
           app-private-key: ${{ secrets.CI_DISPATCHER_APP_PRIVATE_KEY }}
     if: ${{ needs['label-gate'].outputs.run == 'true' }}
@@ -223,8 +306,11 @@ jobs:
   gribjump:
     name: gribjump
     needs: [ci-approval, context, label-gate, validate, resolve, rebuild-producers]
-    if: ${{ (!cancelled() && !failure() && needs['validate'].result == 'success' && needs['resolve'].result == 'success') && needs['label-gate'].outputs.run == 'true' && (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 1) }}
+    if: ${{ (!cancelled() && !failure() && needs['validate'].result == 'success' && needs['resolve'].result == 'success') && needs['label-gate'].outputs.run == 'true' && (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 1) && !contains(needs['label-gate'].outputs.quarantined, ',gribjump,') }}
     uses: ecmwf/gribjump/.github/workflows/cross-repo-trigger.yml@develop
+    permissions:
+      actions: read
+      contents: read
     with:
       from-repo: ${{ github.repository }}
       from-sha: ${{ needs.context.outputs.head-sha }}
@@ -234,6 +320,72 @@ jobs:
       pin: ${{ needs.resolve.outputs.pins }}
       resolved: ${{ needs.resolve.outputs.gribjump }}
       resolved-ref: ${{ needs.resolve.outputs.gribjump-ref }}
+    secrets: inherit
+
+  multio:
+    name: multio
+    needs: [ci-approval, context, label-gate, validate, resolve, rebuild-producers]
+    if: ${{ (!cancelled() && !failure() && needs['validate'].result == 'success' && needs['resolve'].result == 'success') && needs['label-gate'].outputs.run == 'true' && (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 1) && !contains(needs['label-gate'].outputs.quarantined, ',multio,') }}
+    uses: ecmwf/multio/.github/workflows/cross-repo-trigger.yml@develop
+    permissions:
+      actions: read
+      contents: read
+    with:
+      from-repo: ${{ github.repository }}
+      from-sha: ${{ needs.context.outputs.head-sha }}
+      from-jobs: '["fdb/build"]'
+      branch: ${{ needs.context.outputs.head-branch }}
+      fallback-ref: develop
+      pin: ${{ needs.resolve.outputs.pins }}
+      resolved: ${{ needs.resolve.outputs.multio }}
+      resolved-ref: ${{ needs.resolve.outputs.multio-ref }}
+    secrets: inherit
+
+  pgen:
+    name: pgen
+    needs: [ci-approval, context, label-gate, validate, resolve]
+    runs-on: ubuntu-latest
+    steps:
+      - id: mint
+        uses: ecmwf/ci-infrastructure/actions/mint-token@main
+        with:
+          client-id: ${{ vars.CI_DISPATCHER_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CI_DISPATCHER_APP_PRIVATE_KEY }}
+          repositories: pgen
+          permissions: actions:write
+      - name: Dispatch pgen (private consumer)
+        uses: ecmwf/ci-infrastructure/actions/dispatch-and-wait@main
+        with:
+          consumer-repo: ecmwf/pgen
+          ref: develop
+          from-repo: ${{ github.repository }}
+          from-sha: ${{ needs.context.outputs.head-sha }}
+          from-jobs: '["fdb/build"]'
+          branch: ${{ needs.context.outputs.head-branch }}
+          fallback-ref: develop
+          pin: ${{ needs.resolve.outputs.pins }}
+          token: ${{ steps.mint.outputs.token }}
+          artifact-names: ''
+          wait-for-run-conclusion: 'true'
+    if: ${{ needs['label-gate'].outputs.run == 'true' && (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 1) && !contains(needs['label-gate'].outputs.quarantined, ',pgen,') }}
+
+  polytope:
+    name: polytope
+    needs: [ci-approval, context, label-gate, validate, resolve, rebuild-producers, gribjump]
+    if: ${{ (!cancelled() && !failure() && needs['validate'].result == 'success' && needs['resolve'].result == 'success' && needs['gribjump'].result == 'success') && needs['label-gate'].outputs.run == 'true' && (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 2) && !contains(needs['label-gate'].outputs.quarantined, ',polytope,') }}
+    uses: ecmwf/polytope/.github/workflows/cross-repo-trigger.yml@develop
+    permissions:
+      actions: read
+      contents: read
+    with:
+      from-repo: ${{ github.repository }}
+      from-sha: ${{ needs.context.outputs.head-sha }}
+      from-jobs: '["fdb/build"]'
+      branch: ${{ needs.context.outputs.head-branch }}
+      fallback-ref: develop
+      pin: ${{ needs.resolve.outputs.pins }}
+      resolved: ${{ needs.resolve.outputs.polytope }}
+      resolved-ref: ${{ needs.resolve.outputs.polytope-ref }}
     secrets: inherit
 
   zfdb:
@@ -262,10 +414,19 @@ jobs:
           token: ${{ steps.mint.outputs.token }}
           artifact-names: ''
           wait-for-run-conclusion: 'true'
-    if: ${{ needs['label-gate'].outputs.run == 'true' && (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 2) }}
+    if: ${{ needs['label-gate'].outputs.run == 'true' && (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 2) && !contains(needs['label-gate'].outputs.quarantined, ',zfdb,') }}
 
   report-result:
-    needs: [ci-approval, context, label-gate, validate, gribjump, zfdb]
+    needs:
+      - ci-approval
+      - context
+      - label-gate
+      - validate
+      - gribjump
+      - multio
+      - pgen
+      - polytope
+      - zfdb
     if: ${{ (always() && needs.context.outputs.ci-conclusion == 'success') && needs['label-gate'].outputs.run == 'true' }}
     runs-on: ubuntu-latest
     permissions:
@@ -276,7 +437,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           state=success
-          for r in ${{ needs.validate.result }} ${{ needs.gribjump.result }} ${{ needs.zfdb.result }}; do
+          for r in ${{ needs.validate.result }} ${{ needs.gribjump.result }} ${{ needs.multio.result }} ${{ needs.pgen.result }} ${{ needs.polytope.result }} ${{ needs.zfdb.result }}; do
             if [ "$r" = failure ] || [ "$r" = cancelled ]; then
               state=failure
             fi

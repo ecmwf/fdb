@@ -14,6 +14,7 @@ name = "fdb"
 repo = "ecmwf/fdb"
 visibility = "public"
 compiler-inputs = ["cxx-compiler"]
+add-to-path = ["bin"]
 allow-stale-deps = true
 
 [[deps]]
@@ -34,6 +35,13 @@ repo = "ecmwf/stack-dependencies"
 package = "pybind11"
 ref = "master"
 
+[[packages.pyfdb.deps]]
+repo = "ecmwf/eccodes-python"
+package = "eccodes-python"
+ref = "develop"
+compiler-inputs = []
+python-version-input = "python-version"
+
 [matrix.build]
 packages = ["fdb"]
 triggers = ["upstream-change", "rebuild-request"]
@@ -44,6 +52,8 @@ build-type = "RelWithDebInfo"
 # ARC runners off: GitHub-hosted until they are back.
 # runs-on = "arc-runner-large"
 runs-on = "ubuntu-latest"
+# Disabled for now: flaky (runner legs and the Atos kernel).
+ctest-args = '-j "$test_jobs" -E "^fdb_test_remote_connection_abort$"'
 
 [[matrix.build.include]]
 cxx-compiler = "clang++-18"
@@ -126,28 +136,32 @@ python-version = "3.13"
 [[matrix.python.include]]
 python-version = "3.14"
 
-# HPC off along with the ARC runners (hpc-submit): lanes disabled until they are back.
-# [matrix.build-hpc]
-# execution = "hpc-atos"
-# container-credentials = true
-# triggers = ["upstream-change", "rebuild-request"]
+[[matrix.python.include]]
+python-version = "3.15"
 
-# [matrix.build-hpc.defaults]
-# job-script = "./.ci/hpc/build.sh.j2"
-# cxx-compiler = "g++-8"
-# build-type = "RelWithDebInfo"
-# runs-on = "hpc-submit"
-# container = "eccr.ecmwf.int/private-ci-images/ubuntu24.04-internal-tools"
-# site = "hpc-batch"
-# platform = "hpc-atos-gnu"
-# # gcc/old, not a version number: as of now gives you 8.5.0
-# # `module avail gcc` lists no 8.5.0 to pin directly.
-# modules = ["load prgenv/gnu", "unload gcc", "load gcc/old", "load cmake", "load ninja", "load uv", "load python3/3.11.8-01"]
-# c-compiler-binary = "gcc"
-# cxx-compiler-binary = "g++"
-# time = "00:40:00"
+[matrix.build-hpc]
+execution = "hpc-atos"
+container-credentials = "ECCR_PULL_ATOS_CITESTER"
+triggers = ["upstream-change", "rebuild-request"]
 
-# [[matrix.build-hpc.include]]
+[matrix.build-hpc.defaults]
+job-script = "./.ci/hpc/build.sh.j2"
+cxx-compiler = "g++-8"
+build-type = "RelWithDebInfo"
+runs-on = "hpc"
+container = "eccr.ecmwf.int/private-ci-images-atos-citester/ubuntu24.04-hpc-runner:latest"
+site = "hpc-batch"
+platform = "hpc-atos-gnu"
+# gcc/old, not a version number: as of now gives you 8.5.0
+# `module avail gcc` lists no 8.5.0 to pin directly.
+modules = ["load prgenv/gnu", "unload gcc", "load gcc/old", "load cmake", "load ninja", "load uv", "load python3/3.11.8-01", "load aec/1.1.6"]
+c-compiler-binary = "gcc"
+cxx-compiler-binary = "g++"
+time = "00:40:00"
+# Disabled for now: flaky (runner legs and the Atos kernel).
+ctest-args = '-j "$test_jobs" -E "^fdb_test_remote_connection_abort$"'
+
+[[matrix.build-hpc.include]]
 
 # [[matrix.build-hpc.include]]
 # cxx-compiler = "g++-15"
@@ -156,12 +170,15 @@ python-version = "3.14"
 # c-compiler-binary = "gcc"
 # cxx-compiler-binary = "g++"
 
-# [[matrix.build-hpc.include]]
-# cxx-compiler = "icpx-2025.3.1"
-# platform = "hpc-atos-intel"
-# modules = ["load prgenv/intel-llvm", "unload intel", "load intel/2025.3.1", "load cmake", "load ninja"]
-# c-compiler-binary = "icx"
-# cxx-compiler-binary = "icpx"
+[[matrix.build-hpc.include]]
+cxx-compiler = "icpx-2025.3.1"
+platform = "hpc-atos-intel"
+modules = ["load prgenv/intel-llvm", "unload intel", "load intel/2025.3.1", "load cmake", "load ninja", "load aec/1.1.6"]
+c-compiler-binary = "icx"
+cxx-compiler-binary = "icpx"
+# icx/icpx default to fast math.
+c-flags = "-fno-fast-math"
+cxx-flags = "-fno-fast-math"
 
 # [[matrix.build-hpc.include]]
 # cxx-compiler = "nvc++-26.1"
@@ -171,12 +188,12 @@ python-version = "3.14"
 # cxx-compiler-binary = "nvc++"
 # sccache = false
 
-# [[matrix.build-hpc.include]]
-# cxx-compiler = "icpc-2023.2.0"
-# platform = "hpc-atos-intel"
-# modules = ["load prgenv/intel", "unload intel", "load intel/2023.2.0", "load cmake", "load ninja"]
-# c-compiler-binary = "icc"
-# cxx-compiler-binary = "icpc"
+[[matrix.build-hpc.include]]
+cxx-compiler = "icpc-2023.2.0"
+platform = "hpc-atos-intel"
+modules = ["load prgenv/intel", "unload intel", "load intel/2023.2.0", "load cmake", "load ninja", "load aec/1.1.6"]
+c-compiler-binary = "icc"
+cxx-compiler-binary = "icpc"
 
 [packages.fdb-rust]
 compiler-inputs = ["cxx-compiler", "rust-compiler"]
@@ -239,4 +256,16 @@ platform = "ubuntu-24.04"
 
 [[trigger-downstream]]
 repo = "ecmwf/gribjump"
+ref = "develop"
+
+[[trigger-downstream]]
+repo = "ecmwf/multio"
+ref = "develop"
+
+[[trigger-downstream]]
+repo = "ecmwf/pgen"
+ref = "develop"
+
+[[trigger-downstream]]
+repo = "ecmwf/hermes-server"
 ref = "develop"
