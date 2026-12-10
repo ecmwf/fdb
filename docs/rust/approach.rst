@@ -33,9 +33,8 @@ Handle
 
 ``fdb5::FDB`` is thread-safe. ``Fdb`` keeps it behind a mutex and takes the
 lock for the duration of every call, so an ``Arc<Fdb>`` serves any number of
-threads. The iterators a call returns are snapshots: the C++ iterator holds
-the results, not a reference to the handle, so a thread can list while
-another archives.
+threads. The iterators a call returns do not hold the lock, so a thread can
+walk a listing while another archives.
 
 Calls block the calling thread for the time the C++ library spends on I/O.
 In an async program, run them on a blocking thread, for example with
@@ -44,20 +43,26 @@ In an async program, run them on a blocking thread, for example with
 Requests
 --------
 
-Queries take ``&MarsRequest<S>`` in either expansion state: any key the
-request leaves out matches every value and an empty request matches every
-database. ``retrieve`` does not expand the request.
+The query calls, ``list``, ``dump``, ``status``, ``wipe``, ``purge``,
+``stats_iter`` and ``control``, take the request as a filter: a key it sets
+narrows the match and a key it leaves out is a wildcard, so an empty request
+matches every database. ``retrieve`` is different: the request goes to the
+FDB as given and has to describe the fields completely, every key present
+and in canonical form. Both accept ``&MarsRequest<S>`` in either expansion
+state; the FDB does not expand a request itself.
 
-Flags that the C++ methods take as positional ``bool`` arguments are fields
-of option structs with the defaults of the command-line tools:
-``ListOptions`` is full depth with masked entries hidden, as ``fdb-list``;
-``WipeOptions`` and ``PurgeOptions`` are a dry run, as ``fdb-wipe`` and
-``fdb-purge`` without ``--doit``; ``DumpOptions`` is the verbose format of
-``fdb-dump``. A destructive call names its flag:
+The flags of a call are fields of an options struct whose defaults are those
+of the command-line tool: ``ListOptions`` is full depth with masked entries
+hidden, as ``fdb-list``; ``WipeOptions`` and ``PurgeOptions`` are a dry run,
+as ``fdb-wipe`` and ``fdb-purge`` without ``--doit``; ``DumpOptions`` is the
+verbose format of ``fdb-dump``. Deleting anything takes ``doit: true``
+spelled out:
 
 .. code-block:: rust
 
    fdb.wipe(&request, WipeOptions { doit: true, ..WipeOptions::default() })?
+
+In C++ the same flags are positional ``bool`` arguments.
 
 Error Type
 ----------

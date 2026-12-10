@@ -48,7 +48,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let db = db?;
         println!("{} {:?}", db.location, db.identifiers);
     }
-    assert!(fdb.enabled(ControlIdentifier::Retrieve));
+    for db in fdb.control(
+        &request,
+        ControlAction::Enable,
+        &[ControlIdentifier::Archive],
+    )? {
+        println!("{:?}", db?.identifiers);
+    }
     // [end control]
     Ok(())
 }

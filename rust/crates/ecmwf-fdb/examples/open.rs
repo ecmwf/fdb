@@ -12,7 +12,7 @@ fn open_from_file(path: &Path) -> fdb::Result<Fdb> {
     Fdb::open(Some(&config), None)
 }
 
-fn open_with_overrides(yaml: &str) -> fdb::Result<Fdb> {
+fn open_with_app_config(yaml: &str) -> fdb::Result<Fdb> {
     let config: eckit::Config = yaml.parse()?;
     let app = AppConfig {
         use_sub_toc: true,
@@ -31,7 +31,7 @@ fn main() -> fdb::Result<()> {
     println!("{} {}", fdb.name(), fdb::version());
 
     if let Ok(yaml) = std::env::var("FDB_CONFIG") {
-        let fdb = open_with_overrides(&yaml)?;
+        let fdb = open_with_app_config(&yaml)?;
         println!("{}", fdb.name());
     }
     Ok(())

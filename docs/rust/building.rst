@@ -15,8 +15,8 @@ versions. When the crate comes from a checkout of the fdb repository, as a
 path or git dependency, the C++ sources of that checkout are compiled
 instead.
 
-To link an installed FDB, 5.10.0 or later, switch the crates to the
-``system`` feature and point CMake at the installations with ``FDB_DIR``,
+To link an installed FDB, switch the crates to the ``system`` feature and
+point CMake at the installations with ``FDB_DIR``,
 ``METKIT_DIR``, ``ECKIT_DIR`` and ``ECCODES_DIR`` or ``CMAKE_PREFIX_PATH``:
 
 .. code-block:: bash
@@ -30,7 +30,8 @@ The installed ecCodes must be built with ``ENABLE_ECCODES_THREADS=ON``.
 
 Use ``system`` when the program must share one installation with other
 software, for example on the HPC or in a bundle build and ``vendored`` for a
-self-contained build.
+self-contained build. The build script accepts an installed FDB of 5.10.0 or
+later.
 
 The shared libraries of a vendored build are found at run time through
 rpath entries on the binary. An application adds them from its build
@@ -64,11 +65,22 @@ repository:
 Cargo Features
 --------------
 
-Besides ``vendored`` and ``system``, the ``ecmwf-fdb`` crate has ``grib``,
-``tocfdb``, ``fdb-remote`` and ``memfs``, all on by default: GRIB support,
-the file-system TOC backend a local FDB writes to, the client of a remote
-FDB and the ecCodes definition files embedded in ``libeccodes``, so a binary
-needs no ``eccodes_resources`` directory next to it.
+Besides ``vendored`` and ``system``, the ``ecmwf-fdb`` crate has four
+features of its own, all on by default:
+
+``grib``
+   GRIB support in the FDB, metkit and ecCodes: the FDB reads the key of a
+   GRIB message from the message itself.
+
+``tocfdb``
+   The TOC backend, the file-system store a local FDB writes to.
+
+``fdb-remote``
+   The client side of a remote FDB, for a configuration of ``type: remote``.
+
+``memfs``
+   The ecCodes definition files embedded in ``libeccodes``, so a binary
+   needs no ``eccodes_resources`` directory next to it.
 
 ``ecmwf-fdb-sys`` exposes the remaining CMake options of the FDB as
 features, so a vendored build can be configured from ``Cargo.toml``. A

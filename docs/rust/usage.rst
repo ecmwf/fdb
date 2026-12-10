@@ -15,12 +15,17 @@ filter of ``RUST_LOG=fdb=debug`` switches on its debug channel.
 Opening an FDB
 --------------
 
-``Fdb::open_default`` reads the configuration from the environment the way
-the command-line tools do: YAML text in ``FDB_CONFIG``, else the file named
-by ``FDB_CONFIG_FILE``, else ``etc/fdb/config.yaml`` under ``FDB_HOME``.
+The configuration says which FDB a program talks to: for a local one the
+schema and the root directories, for a remote one the server to connect to.
+``Fdb::open_default`` reads it from the environment the way the command-line
+tools do: YAML text in ``FDB_CONFIG``, else the file named by
+``FDB_CONFIG_FILE``, else ``etc/fdb/config.yaml`` under ``FDB_HOME``.
 ``FDB5_CONFIG`` and ``FDB5_CONFIG_FILE`` are read as fallbacks. ``Fdb::open``
 takes an ``eckit::Config`` built from a file, from YAML text or key by key
-and an optional ``AppConfig`` overlay:
+and an optional ``AppConfig`` with the application's own settings, which do
+not belong in the site configuration: ``use_sub_toc`` writes sub-TOC files,
+``preload_toc_btree`` loads the index on open and ``read_limit`` caps a read
+from a remote FDB in bytes:
 
 .. literalinclude:: ../../rust/crates/ecmwf-fdb/examples/open.rs
    :language: rust
@@ -69,11 +74,12 @@ the number of bytes archived.
 Listing
 -------
 
-Any key a ``list`` request does not set matches every value, so a request
-with only ``class`` and ``expver`` lists an experiment. Each element carries the
-location of the field and its key split into the three levels of the FDB
-index, ``db_key``, ``index_key`` and ``datum_key``, which ``full_key``
-joins:
+``list`` reports which fields the FDB holds without reading them. Its
+request is a filter: a key it does not set does not filter, so a request
+with only ``class`` and ``expver`` lists an experiment, the fields that share
+those two values. Each element carries the location of the field and its key
+split into the three levels of the FDB index, ``db_key``, ``index_key`` and
+``datum_key``, which ``full_key`` joins:
 
 .. literalinclude:: ../../rust/crates/ecmwf-fdb/examples/list.rs
    :language: rust
@@ -82,7 +88,8 @@ joins:
    :dedent:
 
 ``ListOptions`` holds ``depth``, the number of index levels to traverse, and
-``deduplicate``, which hides masked entries. The defaults, depth 3 and
+``deduplicate``, which hides entries masked by a later archive of the same
+key. The defaults, depth 3 and
 deduplication on, are those of ``fdb-list``. With a depth below 3 the first
 ``next`` returns ``SeriousBug``: only datum-level elements have a location.
 
@@ -110,8 +117,10 @@ Retrieving
 
 ``retrieve`` takes a request and returns an ``eckit::DataHandle`` over the
 matching fields, in request order. ``eckit::MessageReader`` splits what the
-open handle reads into messages. The request is used as given, so build it
-with ``str::parse`` or ``MarsRequest::expand``:
+open handle reads into messages. The request goes to the FDB as given, so
+it has to describe the fields completely, every key present and in
+canonical form; ``str::parse`` and ``MarsRequest::expand`` produce that
+form:
 
 .. literalinclude:: ../../rust/crates/ecmwf-fdb/examples/retrieve.rs
    :language: rust
@@ -145,8 +154,9 @@ index with the report text ``fdb-stats`` prints:
    :end-before: // [end inspect]
    :dedent:
 
-``wipe`` removes the data of the matching databases and ``purge`` the masked
-duplicates. Both are a dry run with the default options; ``doit: true``
+``wipe`` removes the data of the matching databases and ``purge`` the
+masked duplicates, fields overwritten by a later archive of the same key.
+Both are a dry run with the default options; ``doit: true``
 performs the removal:
 
 .. literalinclude:: ../../rust/crates/ecmwf-fdb/examples/admin.rs
@@ -155,8 +165,11 @@ performs the removal:
    :end-before: // [end wipe]
    :dedent:
 
-``control`` enables or disables the ``ControlIdentifier`` features on the
-matching databases and ``enabled`` reports the state for the handle:
+``control`` disables or enables an operation, ``List``, ``Retrieve``,
+``Archive`` or ``Wipe``, on the matching databases, for example to freeze an
+experiment before it is moved. ``enabled`` is about the handle, not the
+databases: it reports whether the handle's own configuration permits an
+operation:
 
 .. literalinclude:: ../../rust/crates/ecmwf-fdb/examples/admin.rs
    :language: rust

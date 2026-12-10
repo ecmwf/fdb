@@ -76,7 +76,7 @@ impl Fdb {
     ///   in `FDB_CONFIG`, else the file named by `FDB_CONFIG_FILE`, else
     ///   `etc/fdb/config.yaml` under `FDB_HOME`
     /// - `Some(config), None` — use the given config
-    /// - `Some(config), Some(app_config)` — config + per-instance overlay
+    /// - `Some(config), Some(app_config)` — config plus the application's own settings
     ///
     /// Build the `eckit::Config` however you want: `Config::from_path()`,
     /// `"yaml".parse()`, or `Config::new()` + `.set()`.

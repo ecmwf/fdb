@@ -5,14 +5,21 @@ Rust Interface
 
 :Version: |version|
 
-The Rust interface lives in the ``rust/`` directory of the fdb repository
-and calls the same FDB client library as :ref:`pyfdb <PyFDB_Introduction>`.
-This chapter is for developers writing applications against the crates.
+The FDB is ECMWF's object store for meteorological fields: a field is
+archived under the MARS key that describes it and found again by MARS
+request. The Rust interface lives in the ``rust/`` directory of the fdb
+repository and calls the same FDB client library as :ref:`pyfdb
+<PyFDB_Introduction>`. This chapter is for developers writing applications
+against the crates.
 
 ``ecmwf-fdb`` is the crate applications depend on; it gives the C++ library
 a Rust API, with ``Result`` instead of exceptions, iterators over query
 results and a handle that threads share. ``ecmwf-fdb-sys`` builds or links
 the C++ library underneath it.
+
+The crate version is the version of the FDB release it builds: from
+crates.io, a vendored build downloads that release. A build against an
+installed FDB accepts 5.10.0 or later.
 
 .. note::
 
@@ -38,12 +45,13 @@ Coverage
        callbacks
    * - ``fdb::Key``
      - ``fdb5::Key``
-     - The key an explicit archive is stored under
+     - The metadata values a field is archived under
    * - ``fdb::ListIterator``, ``DumpIterator``, ``StatusIterator``,
        ``WipeIterator``, ``PurgeIterator``, ``StatsIterator``,
        ``ControlIterator``
      - ``fdb5::ListIterator`` and the other ``APIIterator`` instances
-     - Rust iterators yielding ``Result``; ``ListIterator::dump_compact`` is
+     - Yield ``ListElement``, ``DumpElement`` and the other element structs,
+       one per field or database; ``ListIterator::dump_compact`` is
        ``fdb5::ListIterator::dumpCompact``
    * - ``fdb::ListOptions``, ``DumpOptions``, ``WipeOptions``,
        ``PurgeOptions``
@@ -51,11 +59,10 @@ Coverage
      - Named fields with the defaults of the ``fdb-list``, ``fdb-dump``,
        ``fdb-wipe`` and ``fdb-purge`` tools
    * - ``fdb::AppConfig``
-     - The application configuration overlay of ``fdb5::Config``
-     - ``useSubToc``, ``preloadTocBTree`` and ``limits.read``
-   * - ``fdb::MessageArchiver``
-     - ``fdb5::MessageArchiver``
-     - The archiving path of the MARS client, with key modifiers
+     - The application configuration of ``fdb5::Config``
+     - The application's own settings, passed beside the site
+       configuration: sub-TOC files on write, preloading of the index on
+       open and the read limit of a remote FDB
    * - ``fdb::ControlAction``, ``fdb::ControlIdentifier``
      - ``fdb5::ControlAction``, ``fdb5::ControlIdentifier``
      - The C++ enums
@@ -74,15 +81,15 @@ Add the crates:
 
 .. code-block:: bash
 
-   cargo add ecmwf-fdb metkit eckit
+   cargo add ecmwf-fdb metkit eckit tempfile
 
-The crate version is the version of the FDB release it wraps. ``metkit``
-provides the requests and ``eckit`` provides ``eckit::init``, the
-configuration and the data handles that the FDB API takes and returns.
+``metkit`` provides the requests and ``eckit`` provides ``eckit::init``,
+the configuration and the data handles that the FDB API takes and returns;
+``tempfile`` is only for the example's temporary directory.
 :doc:`building` lists the requirements and the alternative of linking
 installed libraries.
 
-The program creates an FDB in a temporary directory, archives one field
+This example creates an FDB in a temporary directory, archives one field
 under its key, lists the experiment and retrieves the field:
 
 .. literalinclude:: ../../rust/crates/ecmwf-fdb/examples/quickstart.rs
