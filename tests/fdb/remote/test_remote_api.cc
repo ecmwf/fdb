@@ -11,18 +11,18 @@
 
 #include "metkit/mars/MarsRequest.h"
 
+#include "eckit/config/LocalConfiguration.h"
 #include "eckit/exception/Exceptions.h"
 #include "eckit/filesystem/PathName.h"
 #include "eckit/filesystem/URI.h"
 #include "eckit/io/Buffer.h"
 #include "eckit/io/DataHandle.h"
-#include "eckit/config/LocalConfiguration.h"
 #include "eckit/io/FileHandle.h"
-#include "eckit/serialisation/MemoryStream.h"
-#include "eckit/value/Value.h"
 #include "eckit/log/Log.h"
+#include "eckit/serialisation/MemoryStream.h"
 #include "eckit/testing/Test.h"
 #include "eckit/types/Date.h"
+#include "eckit/value/Value.h"
 
 #include <chrono>
 #include <cstddef>
@@ -839,8 +839,7 @@ CASE("Remote protocol: negotiation intersects, so one old peer disables the feat
         eckit::MemoryStream in(buf);
         fdb5::remote::RemoteConfiguration oldPeer(in);
         fdb5::remote::RemoteConfiguration clientSide{config};
-        fdb5::remote::RemoteConfiguration agreed =
-            fdb5::remote::RemoteConfiguration::common(clientSide, oldPeer);
+        fdb5::remote::RemoteConfiguration agreed = fdb5::remote::RemoteConfiguration::common(clientSide, oldPeer);
         EXPECT(!enabled(agreed.enabledFeatures(), fdb5::remote::Message::Status));
         EXPECT(!enabled(agreed.enabledFeatures(), fdb5::remote::Message::Touch));
     }
