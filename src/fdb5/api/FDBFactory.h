@@ -69,7 +69,9 @@ public:  // methods
 
     virtual void reindex(const Key& key, const FieldLocation& location) { NOTIMP; }
 
-    virtual StatusIterator touch(const FDBToolRequest& request, AccessIdentifiers identifiers, AccessTime when) { NOTIMP; }
+    virtual StatusIterator touch(const FDBToolRequest& request, AccessIdentifiers identifiers, AccessTime when) {
+        NOTIMP;
+    }
 
     virtual void flush() = 0;
 

@@ -134,10 +134,7 @@ using value_type = typename std::underlying_type<ControlIdentifier>::type;
 ControlElement::ControlElement() : location() {}
 
 ControlElement::ControlElement(const Catalogue& catalogue) :
-    key(catalogue.key()),
-    location(catalogue.uri()),
-    lastRead(catalogue.lastRead()),
-    lastWrite(catalogue.lastWrite()) {
+    key(catalogue.key()), location(catalogue.uri()), lastRead(catalogue.lastRead()), lastWrite(catalogue.lastWrite()) {
 
     controlIdentifiers = ControlIdentifier::None;
     for (auto id : ControlIdentifierList) {
