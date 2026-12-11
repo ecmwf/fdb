@@ -10,7 +10,7 @@ Add the crate to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-ecmwf-fdb = "5.25"
+ecmwf-fdb = "5.26"
 ```
 
 The library crate is `fdb`, so code uses `use fdb::Fdb;`.
