@@ -24,7 +24,7 @@ the MARS Archive.
    content/app-config
    content/remote
    content/environment-variables
-   tutorials/index
+   content/rados-backend
    cli_tools/index
    content/support-matrix
    content/api
