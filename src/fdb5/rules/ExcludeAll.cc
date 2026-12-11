@@ -58,7 +58,7 @@ bool ExcludeAll::match(const std::string& value) const {
 void ExcludeAll::dump(std::ostream& s, const std::string& keyword, const TypesRegistry& registry) const {
     const char* sep = "";
     registry.dump(s, keyword);
-    s << "=";
+    s << "=!";
     for (std::set<std::string>::const_iterator i = values_.begin(); i != values_.end(); ++i) {
         s << sep << *i;
         sep = "/";

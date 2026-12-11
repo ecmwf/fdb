@@ -1,8 +1,11 @@
 
 #include <fstream>
+#include <map>
+#include <sstream>
 
 #include "eckit/testing/Test.h"
 #include "fdb5/api/exceptions/SchemaError.h"
+#include "fdb5/database/Key.h"
 #include "fdb5/rules/Predicate.h"
 #include "fdb5/rules/Rule.h"
 #include "fdb5/rules/Schema.h"
@@ -175,6 +178,39 @@ CASE("Correct schema (stream) - Databridge Schema") {
     EXPECT(!rules.empty());
 }
 
+
+// Number of database rules of the schema matching the given database key
+size_t countMatchingDatabases(const std::string& schemaText, const fdb5::Key& dbKey) {
+    std::istringstream in(schemaText);
+    fdb5::Schema schema(in);
+    std::map<fdb5::Key, const fdb5::Rule*> result;
+    schema.matchDatabase(dbKey, result, "");
+    return result.size();
+}
+
+CASE("Exclusion - a single excluded value is honoured") {
+    const std::string schema = "[ class, stream=!oper [ type [ step ]]]";
+
+    EXPECT_EQUAL(countMatchingDatabases(schema, fdb5::Key{{"class", "od"}, {"stream", "oper"}}), 0u);
+    EXPECT_EQUAL(countMatchingDatabases(schema, fdb5::Key{{"class", "od"}, {"stream", "enfo"}}), 1u);
+}
+
+CASE("Exclusion - multiple excluded values are honoured") {
+    const std::string schema = "[ class, stream=!oper/enfo [ type [ step ]]]";
+
+    EXPECT_EQUAL(countMatchingDatabases(schema, fdb5::Key{{"class", "od"}, {"stream", "oper"}}), 0u);
+    EXPECT_EQUAL(countMatchingDatabases(schema, fdb5::Key{{"class", "od"}, {"stream", "enfo"}}), 0u);
+    EXPECT_EQUAL(countMatchingDatabases(schema, fdb5::Key{{"class", "od"}, {"stream", "wave"}}), 1u);
+}
+
+CASE("Exclusion - dumped schema keeps the exclusion") {
+    std::istringstream in("[ class, stream=!oper [ type [ step ]]]");
+    fdb5::Schema schema(in);
+
+    std::ostringstream dumped;
+    schema.dump(dumped);
+    EXPECT(dumped.str().find("stream=!oper") != std::string::npos);
+}
 
 //----------------------------------------------------------------------------------------------------------------------
 
