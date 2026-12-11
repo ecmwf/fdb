@@ -16,15 +16,18 @@ path or git dependency, the C++ sources of that checkout are compiled
 instead.
 
 To link an installed FDB, switch the crates to the ``system`` feature and
-point CMake at the installations with ``FDB_DIR``,
-``METKIT_DIR``, ``ECKIT_DIR`` and ``ECCODES_DIR`` or ``CMAKE_PREFIX_PATH``:
+point CMake at the installations: ``CMAKE_PREFIX_PATH`` with the
+colon-separated install prefixes or ``fdb5_DIR``, ``metkit_DIR``,
+``eckit_DIR`` and ``eccodes_DIR`` with one prefix each. The names follow
+the spelling of the CMake package, ``fdb5`` for the FDB, so neither
+``FDB_DIR`` nor ``fdb_DIR`` is picked up.
 
 .. code-block:: bash
 
    cargo add ecmwf-fdb --no-default-features --features system,grib,tocfdb,fdb-remote
    cargo add metkit --no-default-features --features system,grib,bufr
    cargo add eckit --no-default-features --features system
-   FDB_DIR=/path/to/fdb/install cargo build
+   CMAKE_PREFIX_PATH=/opt/fdb:/opt/metkit:/opt/eckit:/opt/eccodes cargo build
 
 The installed ecCodes must be built with ``ENABLE_ECCODES_THREADS=ON``.
 

@@ -33,7 +33,7 @@ fn main() {
     println!("cargo:rerun-if-changed=cpp/ControlIteratorHandle.cc");
     println!("cargo:rerun-if-changed=cpp/MessageArchiverWrapper.h");
     println!("cargo:rerun-if-changed=cpp/MessageArchiverWrapper.cc");
-    println!("cargo:rerun-if-env-changed=FDB_DIR");
+    println!("cargo:rerun-if-env-changed=fdb5_DIR");
     println!("cargo:rerun-if-env-changed=CMAKE_PREFIX_PATH");
     println!("cargo:rerun-if-env-changed=DOCS_RS");
 
