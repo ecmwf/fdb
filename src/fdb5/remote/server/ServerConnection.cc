@@ -109,6 +109,8 @@ ServerConnection::ServerConnection(eckit::net::TCPSocket& socket, const Config& 
                                << "', disabled features: " << messageMask2String(disabledFeatures_) << std::endl;
     }
 
+    setTcpOptions(controlSocket_);
+
     LOG_DEBUG_LIB(LibFdb5) << "ServerConnection::ServerConnection initialized" << std::endl;
 }
 
@@ -318,6 +320,7 @@ bool ServerConnection::initialiseConnections() {
         const int timeoutSeconds = eckit::Resource<int>("fdbDataConnectionTimeout;$FDB_DATA_CONNECTION_TIMEOUT", 60);
         dataSocketFuture = std::async(std::launch::async, [this, timeoutSeconds] {
             dataSocket_->accept("Waiting for the data connection of the client", timeoutSeconds);
+            setTcpOptions(*dataSocket_);
             return true;
         });
     }
