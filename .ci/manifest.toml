@@ -269,3 +269,11 @@ ref = "develop"
 [[trigger-downstream]]
 repo = "ecmwf/hermes-server"
 ref = "develop"
+
+[[trigger-downstream]]
+repo = "ecmwf/mars-client-cpp"
+ref = "develop"
+
+[[trigger-downstream]]
+repo = "ecmwf/mars-server"
+ref = "develop"
