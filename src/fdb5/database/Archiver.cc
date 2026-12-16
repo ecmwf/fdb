@@ -23,6 +23,10 @@ namespace fdb5 {
 
 //----------------------------------------------------------------------------------------------------------------------
 
+bool Database::connectionLost() const {
+    return (catalogue_ && catalogue_->connectionLost()) || (store_ && store_->connectionLost());
+}
+
 Archiver::Archiver(const Config& dbConfig, const ArchiveCallback& callback) :
     dbConfig_(dbConfig), db_(nullptr), callback_(callback) {}
 
@@ -76,13 +80,38 @@ void Archiver::flushDatabase(Database& db) {
 void Archiver::flush() {
     std::lock_guard<std::recursive_mutex> lock(flushMutex_);
     for (auto i = databases_.begin(); i != databases_.end(); ++i) {
-        flushDatabase(i->second);
+        try {
+            flushDatabase(i->second);
+        }
+        catch (...) {
+            // A database that lost its connection to a server cannot be flushed again: drop it, so that the next
+            // archive() opens it again
+            if (i->second.connectionLost()) {
+                databases_.erase(i);
+            }
+            throw;
+        }
     }
+}
+
+void Archiver::dropLostDatabase(std::map<Key, Database>::iterator i) {
+    eckit::Log::warning() << "Connection lost for database " << i->first << ", closing it" << std::endl;
+    // Removed before it is flushed: if fields archived since the last flush may not have been stored, the flush throws,
+    // and only this once
+    Database lost = std::move(i->second);
+    databases_.erase(i);
+    flushDatabase(lost);
 }
 
 void Archiver::selectDatabase(const Key& dbKey) {
 
     auto i = databases_.find(dbKey);
+
+    if (i != databases_.end() && i->second.connectionLost()) {
+        // e.g. after a server restart: open it again
+        dropLostDatabase(i);
+        i = databases_.end();
+    }
 
     if (i != databases_.end()) {
         db_ = &(i->second);
@@ -105,7 +134,10 @@ void Archiver::selectDatabase(const Key& dbKey) {
                     oldest = i->second.time_;
                 }
             }
-            if (found) {
+            if (found && databases_[oldK].connectionLost()) {
+                dropLostDatabase(databases_.find(oldK));
+            }
+            else if (found) {
                 // flushing before evicting from cache
                 std::lock_guard<std::recursive_mutex> lock(flushMutex_);
 

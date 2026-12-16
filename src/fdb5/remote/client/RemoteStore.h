@@ -279,6 +279,7 @@ public:  // methods
     bool open() override;
     size_t flush() override;
     void close() override;
+    bool connectionLost() const override { return !connectionUsable(); }
 
     void checkUID() const override {}
 
