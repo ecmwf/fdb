@@ -156,12 +156,12 @@ ctest-args = '-j "$test_jobs" -E "^fdb_test_remote_connection_abort$"'
 
 [[matrix.build-hpc.include]]
 
-# [[matrix.build-hpc.include]]
-# cxx-compiler = "g++-15"
-# platform = "hpc-atos-gnu"
-# modules = ["load prgenv/gnu", "unload gcc", "load gcc/15.2.0", "load cmake", "load ninja"]
-# c-compiler-binary = "gcc"
-# cxx-compiler-binary = "g++"
+[[matrix.build-hpc.include]]
+cxx-compiler = "g++-15"
+platform = "hpc-atos-gnu"
+modules = ["load prgenv/gnu", "unload gcc", "load gcc/15.2.0", "load cmake", "load ninja", "load aec/1.1.6"]
+c-compiler-binary = "gcc"
+cxx-compiler-binary = "g++"
 
 [[matrix.build-hpc.include]]
 cxx-compiler = "icpx-2025.3.1"
