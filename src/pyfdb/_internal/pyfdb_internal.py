@@ -144,5 +144,9 @@ class ConfigMapper:
         return json.dumps(config_result)
 
     @classmethod
+    def empty_to_json(cls) -> str:
+        return json.dumps({})
+
+    @classmethod
     def from_json(cls, config: str) -> dict[str, Any]:
         return json.loads(config)

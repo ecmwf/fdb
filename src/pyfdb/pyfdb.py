@@ -50,7 +50,8 @@ class FDB:
         `config`: `str` | `dict` | `Path` | `None`, *optional*
             Config object for setting up the FDB. See Notes.
         `app_config`: `str` | `dict` | `Path` | `None`, *optional*
-            Config object for setting up application specific options, e.g., enabling sub-TOCs. See Notes.
+            Config object for setting up application specific options, e.g., enabling sub-TOCs.
+            May be used without `config`, see Notes.
         `user_config`: `str` | `dict` | `Path` | `None`, *optional*
             Deprecated alias of `app_config`. Use `app_config` instead.
 
@@ -70,6 +71,12 @@ class FDB:
         tune the behaviour of the calling application, independently of the FDB installation:
         `useSubToc`, `preloadTocBTree`, `readIndexThreads`, `apiQueueSize` and `apiMaxQueues`. Environment
         variables (e.g. `FDB_READ_INDEX_THREADS`) take precedence over the values given in `app_config`.
+
+        `app_config` can also be used without `config`. The system configuration is then located by
+        the automated lookup (`FDB5_CONFIG`, `FDB5_CONFIG_FILE`, `$FDB_HOME/etc/fdb/...`).
+        `app_config` never substitutes the system configuration: if none can be discovered the
+        defaults apply, as for `FDB()`. System-only options (`type`, `schema`, `spaces`, ...) are
+        ignored in `app_config`.
 
         Using a single PyFDB instance per individual threads is safe. Sharing the instances across threads isn't supported.
         However, the underlying FDB and its methods are thread-safe; the caller needs to be aware that flush acts on all archive calls,
@@ -119,14 +126,19 @@ class FDB:
         config = ConfigMapper.to_json(config)
         app_config = ConfigMapper.to_json(app_config)
 
-        if config is not None and app_config is not None:
+        if config is not None:
             internal_config = Config(config, app_config)
-            self.FDB = _FDB(internal_config)
-        elif config is not None:
-            internal_config = Config(config, None)
-            self.FDB = _FDB(internal_config)
+        elif app_config is not None:
+            # No system config given: discover it via the automated lookup, with the
+            # app config applied on top. Expand here so the FDB constructor sees the
+            # discovered values (e.g. "statistics"), and an fdb_home bootstrap resolves
+            # in the second lookup pass inside FDBFactory::build().
+            internal_config = Config(ConfigMapper.empty_to_json(), app_config)
         else:
             self.FDB = _FDB()
+            return
+
+        self.FDB = _FDB(internal_config)
 
     def __enter__(self):
         return self
@@ -704,9 +716,7 @@ class FDB:
         """
         internal_mars_selection = UserInputMapper.map_selection_to_internal(mars_selection)
         fdb_tool_request = FDBToolRequest.from_internal_mars_selection(internal_mars_selection)
-        raw_control_identifiers = [
-            control_identifier._to_raw() for control_identifier in control_identifiers
-        ]
+        raw_control_identifiers = [control_identifier._to_raw() for control_identifier in control_identifiers]
         iterator = self.FDB.control(
             fdb_tool_request.tool_request,
             control_action._to_raw(),
