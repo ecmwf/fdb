@@ -1,8 +1,12 @@
+import findlibs
+
+# findlibs resolves libfdb5 from FDB5_DIR / FDB5_HOME / an installed fdb5lib
+# package. Without any configuration it raises ModuleNotFoundError naming the
+# lookup; keep it out of the guard below so a missing configuration is not
+# misreported as a broken compiled extension.
+findlibs.load("fdb5")
+
 try:
-    import findlibs
-
-    findlibs.load("fdb5")
-
     from ._pyfdb_bindings import (
         AccessIdentifier,
         AccessTime,
