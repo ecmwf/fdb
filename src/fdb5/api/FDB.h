@@ -183,8 +183,7 @@ public:  // methods
 
     /// Explicitly record the identified kinds of access against each matching database. For data
     /// accessed by means FDB cannot observe, and for seeding timestamps on an existing archive.
-    StatusIterator touch(const FDBToolRequest& request, AccessIdentifiers identifiers,
-                         AccessTime when = AccessTime());
+    StatusIterator touch(const FDBToolRequest& request, AccessIdentifiers identifiers, AccessTime when = AccessTime());
 
     /// Wipe data from the database.
     ///

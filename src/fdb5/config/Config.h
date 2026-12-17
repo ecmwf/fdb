@@ -57,7 +57,9 @@ public:  // methods
     mode_t umask() const;
 
     [[deprecated("Use appConfig() instead")]]
-    const eckit::Configuration& userConfig() const { return *appConfig_; }
+    const eckit::Configuration& userConfig() const {
+        return *appConfig_;
+    }
     const eckit::Configuration& appConfig() const { return *appConfig_; }
 
     size_t readIndexThreads() const;

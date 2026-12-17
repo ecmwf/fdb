@@ -3,8 +3,8 @@
 
 #include <fcntl.h>
 #include <pwd.h>
-#include <sys/types.h>
 #include <sys/stat.h>
+#include <sys/types.h>
 #include <algorithm>
 #include <cerrno>
 #include <cstddef>

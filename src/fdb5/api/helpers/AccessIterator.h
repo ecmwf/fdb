@@ -79,9 +79,9 @@ class AccessTime {
 public:
 
     enum class Source : value_type {
-        Now = 0,   ///< the current time
-        Catalogue, ///< best approximation from the catalogue (normally the mtime of the toc)
-        Explicit   ///< the instant given to at()
+        Now = 0,    ///< the current time
+        Catalogue,  ///< best approximation from the catalogue (normally the mtime of the toc)
+        Explicit    ///< the instant given to at()
     };
 
     /// Defaults to Now, so that an unqualified touch behaves as it always has.
