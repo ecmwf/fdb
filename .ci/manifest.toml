@@ -260,7 +260,7 @@ repo = "ecmwf/pgen"
 ref = "develop"
 
 [[trigger-downstream]]
-repo = "ecmwf/hermes-server"
+repo = "ecmwf/mars-client"
 ref = "develop"
 
 [[trigger-downstream]]
