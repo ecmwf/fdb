@@ -25,7 +25,9 @@ the MARS Archive.
    content/remote
    content/environment-variables
    content/tracing
+   tutorials/index
    cli_tools/index
+   content/support-matrix
    content/api
    content/license
    genindex

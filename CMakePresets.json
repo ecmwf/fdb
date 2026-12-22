@@ -8,9 +8,18 @@
     {
       "cacheVariables": {
         "ENABLE_GRIB": "ON",
-        "ENABLE_TESTS": "ON"
+        "ENABLE_TESTS": "ON",
+        "ENABLE_DUMMY_DAOS": "ON",
+        "ENABLE_FAMFDB": "ON"
       },
       "name": "ci"
+    },
+    {
+      "cacheVariables": {
+        "ENABLE_LUSTRE": "OFF"
+      },
+      "inherits": "ci",
+      "name": "hpc-ci"
     }
   ],
   "version": 3

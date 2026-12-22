@@ -4,27 +4,35 @@ CLI Tools
 FDB provides CLI tools for archiving and retrieving data, administrative maintenance, and debugging.
 
 All tools can be invoked through the :doc:`fdb <fdb>` wrapper command or directly as ``fdb-<command>``.
+See the :ref:`fdb-support-matrix` for command support by FDB type.
 
 .. toctree::
    :hidden:
 
    fdb
+   axes
    compare
+   copy
    fdb-stats
    grib2fdb
    info
+   inspect
    last-access
    list
    purge
    read
+   reindex
    schema
+   status
    where
    wipe
    write
    hide
+   lock
    move
    overlay
    root
+   unlock
    dump
    dump-index
    dump-toc
@@ -42,10 +50,16 @@ General Purpose Tools
 
    * - Command
      - Description
+   * - :doc:`fdb axes <axes>`
+     - Show available values for each metadata key in matching FDB fields.
    * - :doc:`fdb compare <compare>`
      - Compare data between two FDBs or different data versions within one FDB.
+   * - :doc:`fdb copy <copy>`
+     - Copy GRIB fields from a source FDB to a target FDB.
    * - :doc:`fdb info <info>`
      - Show information about the FDB configuration and binaries.
+   * - :doc:`fdb inspect <inspect>`
+     - Locate exact fields without reading their GRIB bytes.
    * - :doc:`fdb last-access <last-access>`
      - Identify databases which have, or have not, been recently written or accessed
    * - :doc:`fdb list <list>`
@@ -54,10 +68,14 @@ General Purpose Tools
      - Purge duplicate entries and remove associated data.
    * - :doc:`fdb read <read>`
      - Read data from the FDB and write it to a file.
+   * - :doc:`fdb reindex <reindex>`
+     - Index existing field locations in another FDB without copying data.
    * - :doc:`fdb schema <schema>`
      - Print the schema used by an FDB instance or database.
    * - :doc:`fdb stats <fdb-stats>`
      - Print aggregated information about FDB databases.
+   * - :doc:`fdb status <status>`
+     - Show database locations, lock states and access timestamps.
    * - :doc:`fdb where <where>`
      - Print the location of an FDB database.
    * - :doc:`fdb wipe <wipe>`
@@ -78,12 +96,16 @@ Special Purpose Tools
      - Description
    * - :doc:`fdb hide <hide>`
      - Mask all entries in a database so they are permanently inaccessible, without destroying data.
+   * - :doc:`fdb lock <lock>`
+     - Disable specified operations on matching FDB databases.
    * - :doc:`fdb move <move>`
-     - Lock and duplicate a database to another root.
+     - Migrate a database to another root, optionally keeping the locked source.
    * - :doc:`fdb overlay <overlay>`
      - Overlay entries from one database onto another. Advanced use only.
    * - :doc:`fdb root <root>`
      - Find the on-disk location of specified databases.
+   * - :doc:`fdb unlock <unlock>`
+     - Re-enable operations previously disabled by fdb lock.
    * - :doc:`fdb touch <touch>`
      - Update the read or write timestamp of specified databases
 

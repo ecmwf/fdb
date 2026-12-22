@@ -52,5 +52,6 @@ This overlay can be removed
   % fdb overlay --remove class=rd,expver=xxxx,stream=oper,date=20160907,time=0000 class=rd,expver=xxxz,stream=oper,date=20160907,time=0000
   Removing {class=rd,expver=xxxx,stream=oper,date=20160907,time=0000,domain=g} (Rule[line=127]) from {class=rd,expver=xxxz,stream=oper,date=20160907,time=0000,domain=g} (Rule[line=127])
 
-
-
+For a worked example of how listing, reading and writing behave through an
+overlay, see the :ref:`Overlay section <fdb/tutorials/simple-fdb:Overlay>` of
+the :doc:`Simple FDB tutorial <../tutorials/simple-fdb>`.
