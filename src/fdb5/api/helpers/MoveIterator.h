@@ -42,10 +42,7 @@ public:
     ///        should follow the umask as any other would.
     FileCopy(const eckit::PathName& srcPath, const eckit::PathName& destPath, const std::string& fileName,
              bool sync = false, bool preserveAttributes = false) :
-        src_(srcPath / fileName),
-        dest_(destPath / fileName),
-        sync_(sync),
-        preserveAttributes_(preserveAttributes) {}
+        src_(srcPath / fileName), dest_(destPath / fileName), sync_(sync), preserveAttributes_(preserveAttributes) {}
 
     FileCopy(eckit::Stream& s) {
         s >> src_;
@@ -93,8 +90,8 @@ private:  // methods
 
         eckit::Stat::Struct info;
         if (::stat(src_.localPath(), &info) < 0) {
-            eckit::Log::warning() << "Could not stat " << src_ << " to carry its attributes across: "
-                                  << ::strerror(errno) << std::endl;
+            eckit::Log::warning() << "Could not stat " << src_
+                                  << " to carry its attributes across: " << ::strerror(errno) << std::endl;
             return;
         }
 

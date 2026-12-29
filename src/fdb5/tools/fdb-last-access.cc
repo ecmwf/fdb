@@ -65,15 +65,16 @@ public:  // methods
     FDBLastAccess(int argc, char** argv) : FDBVisitTool(argc, argv, "") {
         options_.push_back(new SimpleOption<std::string>(
             "older-than", "Only report databases not accessed within this period, e.g. 90d, 12h"));
-        options_.push_back(new SimpleOption<std::string>(
-            "newer-than", "Only report databases accessed within this period, e.g. 7d"));
-        options_.push_back(new SimpleOption<bool>(
-            "unknown", "Only report databases with no access marker. These have UNKNOWN access "
-                       "history and must never be treated as cold"));
-        options_.push_back(new SimpleOption<bool>(
-            "read", "Consider only the read timestamp. May not be combined with --write"));
-        options_.push_back(new SimpleOption<bool>(
-            "write", "Consider only the write timestamp. May not be combined with --read"));
+        options_.push_back(
+            new SimpleOption<std::string>("newer-than", "Only report databases accessed within this period, e.g. 7d"));
+        options_.push_back(
+            new SimpleOption<bool>("unknown",
+                                   "Only report databases with no access marker. These have UNKNOWN access "
+                                   "history and must never be treated as cold"));
+        options_.push_back(
+            new SimpleOption<bool>("read", "Consider only the read timestamp. May not be combined with --write"));
+        options_.push_back(
+            new SimpleOption<bool>("write", "Consider only the write timestamp. May not be combined with --read"));
         options_.push_back(new SimpleOption<bool>("simple", "Tabular output: '<age in seconds> <request>'"));
         options_.push_back(new SimpleOption<bool>("json", "JSON serialised output for easy downstream parsing"));
         options_.push_back(new SimpleOption<bool>(
@@ -88,7 +89,11 @@ private:  // methods
     void finish(const CmdArgs& args) override;
 
     /// Which of the two timestamps a query selects on.
-    enum class Access { Read, Write, MostRecent };
+    enum class Access {
+        Read,
+        Write,
+        MostRecent
+    };
 
     /// The selected timestamp, or 0 if it is not recorded.
     time_t selected(const StatusElement& elem) const;

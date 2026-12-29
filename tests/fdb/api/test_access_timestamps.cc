@@ -14,19 +14,19 @@
 #include <string>
 #include <vector>
 
+#include "eckit/config/LocalConfiguration.h"
 #include "eckit/filesystem/LocalPathName.h"
 #include "eckit/filesystem/PathName.h"
-#include "eckit/config/LocalConfiguration.h"
 #include "eckit/filesystem/TmpDir.h"
 #include "eckit/testing/Test.h"
 
 #include "fdb5/api/FDB.h"
 #include "fdb5/api/helpers/AccessIterator.h"
-#include "fdb5/config/Config.h"
 #include "fdb5/api/helpers/FDBToolRequest.h"
 #include "fdb5/api/helpers/ListElement.h"
 #include "fdb5/api/helpers/StatusIterator.h"
 #include "fdb5/api/helpers/WipeIterator.h"
+#include "fdb5/config/Config.h"
 #include "fdb5/toc/TocHandler.h"
 
 namespace fdb5::test {
@@ -576,8 +576,8 @@ CASE("An explicit touch creates a missing record at the requested instant") {
 
     (db / readFile).unlink();
 
-    auto it = fdb.touch(FDBToolRequest::requestsFromString(dbKeyString)[0], AccessIdentifier::Read,
-                        AccessTime::at(chosen));
+    auto it =
+        fdb.touch(FDBToolRequest::requestsFromString(dbKeyString)[0], AccessIdentifier::Read, AccessTime::at(chosen));
     StatusElement elem;
     while (it.next(elem)) {}
 

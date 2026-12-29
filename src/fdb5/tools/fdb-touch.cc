@@ -36,12 +36,13 @@ public:  // methods
     FDBTouch(int argc, char** argv) : FDBVisitTool(argc, argv, "class,expver,stream,date,time") {
         options_.push_back(new SimpleOption<bool>("read", "Update read timestamp"));
         options_.push_back(new SimpleOption<bool>("write", "Update write timestamp"));
-        options_.push_back(new SimpleOption<std::string>(
-            "time", "Use the specified time than the current time. YYYYMMDD, YYYY-MM-DD, "
-                    "YYYYMMDDHHMMSS or YYYY-MM-DDTHH:MM:SS, interpreted as UTC"));
-        options_.push_back(new SimpleOption<bool>(
-            "from-toc", "Use the mtime of the database's toc, rather than the "
-                        "current time"));
+        options_.push_back(
+            new SimpleOption<std::string>("time",
+                                          "Use the specified time than the current time. YYYYMMDD, YYYY-MM-DD, "
+                                          "YYYYMMDDHHMMSS or YYYY-MM-DDTHH:MM:SS, interpreted as UTC"));
+        options_.push_back(new SimpleOption<bool>("from-toc",
+                                                  "Use the mtime of the database's toc, rather than the "
+                                                  "current time"));
     }
 
 private:  // methods
@@ -76,9 +77,9 @@ time_t parseTime(const std::string& spec) {
         }
     }
 
-    throw UserError("Cannot parse --time=" + spec +
-                        "; expected YYYYMMDD, YYYY-MM-DD, YYYYMMDDHHMMSS or YYYY-MM-DDTHH:MM:SS",
-                    Here());
+    throw UserError(
+        "Cannot parse --time=" + spec + "; expected YYYYMMDD, YYYY-MM-DD, YYYYMMDDHHMMSS or YYYY-MM-DDTHH:MM:SS",
+        Here());
 }
 
 }  // namespace
