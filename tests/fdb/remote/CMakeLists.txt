@@ -55,6 +55,28 @@ if (HAVE_FDB_BUILD_TOOLS AND HAVE_GRIB)
         LABELS remotefdb
     )
 
+    # Archiving through a long-lived handle must survive a store restart
+    ecbuild_add_executable(
+        TARGET    fdb_test_remote_archive_restart_bin
+        SOURCES   test_remote_archive_restart.cc
+        INCLUDES  ${ECKIT_INCLUDE_DIRS}
+        LIBS      fdb5
+        NOINSTALL
+    )
+
+    ecbuild_add_test(
+        TARGET         fdb_test_remote_archive_restart
+        TYPE           SCRIPT
+        COMMAND        ${FDB_TEST_SERVER_SCRIPT}
+        ARGS           ${CMAKE_CURRENT_BINARY_DIR} client.yaml catalogue.yaml store.yaml "$<TARGET_FILE:fdb_test_remote_archive_restart_bin>"
+        TEST_DEPENDS   fdb_test_remote_archive_restart_bin
+        ENVIRONMENT    "${test_environment}"
+        TEST_PROPERTIES
+        TIMEOUT 120
+        RESOURCE_LOCK fdb_remote_tests  # Prevent concurrent runs of remote tests
+        LABELS remotefdb
+    )
+
     # A request waiting for a server must be woken up, not resumed, when the connection is lost and the server restarts
     ecbuild_add_executable(
         TARGET    fdb_test_remote_connection_restart_bin
